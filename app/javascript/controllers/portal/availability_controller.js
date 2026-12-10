@@ -8,6 +8,8 @@ export default class extends Controller {
   connect() {
     this.eventId = this.element.dataset.eventId;
     this.subscriptionConnected = false;
+    this.hasInitialSnapshot = this.element.dataset.availabilityInitialized === "true";
+    this.hasConnectedBefore = false;
     this.inFlight = null;
     this.refreshRequested = false;
     const persistedDeadline = Number(this.element.dataset.availabilityDeadline);
@@ -16,10 +18,9 @@ export default class extends Controller {
     this.refreshRequestIds = new Set();
     this.activeRequestIds = new Set();
     this.initialFallbackStarted = false;
-    this.initialFallbackTimer = window.setTimeout(
-      () => this.startInitialFallback(),
-      INITIAL_SUBSCRIPTION_TIMEOUT_MS,
-    );
+    this.initialFallbackTimer = this.hasInitialSnapshot
+      ? null
+      : window.setTimeout(() => this.startInitialFallback(), INITIAL_SUBSCRIPTION_TIMEOUT_MS);
     this.visibilityHandler = () => {
       if (this.subscriptionConnected && document.visibilityState === "visible") this.refresh();
     };
@@ -30,7 +31,10 @@ export default class extends Controller {
         this.subscriptionConnected = true;
         window.clearTimeout(this.initialFallbackTimer);
         this.initialFallbackTimer = null;
-        this.refresh();
+        // Event cards are initialized from /api/v1/events; detail pages still need
+        // their first snapshot, and reconnects need to reconcile missed broadcasts.
+        if (!this.hasInitialSnapshot || this.hasConnectedBefore) this.refresh();
+        this.hasConnectedBefore = true;
       },
       disconnected: () => {
         this.subscriptionConnected = false;

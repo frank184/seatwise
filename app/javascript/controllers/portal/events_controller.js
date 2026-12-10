@@ -90,6 +90,8 @@ export default class extends Controller {
     const card = cloneTemplate(this.element, "#event-card-template");
     card.dataset.eventId = event.id;
     card.dataset.controller = "portal--availability";
+    // The collection response already contains the availability used to render this card.
+    card.dataset.availabilityInitialized = "true";
     if (event.past) card.classList.add("opacity-75", "grayscale");
     const eventLink = card.querySelector("[data-event-link]");
     card.querySelector("[data-event-date-label]").textContent = formatDate(event.starts_at, {
