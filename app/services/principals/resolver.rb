@@ -1,5 +1,5 @@
 module Principals
-  Principal = Data.define(:type, :identity)
+  require_relative "principal"
 
   class Resolver
     class AmbiguousPrincipal < StandardError
