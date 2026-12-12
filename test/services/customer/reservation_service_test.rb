@@ -24,8 +24,7 @@ class Customer::ReservationServiceTest < ActiveSupport::TestCase
       Customer::ReservationService.call(
         operation: :verify_ticket,
         principal: Principals::Resolver.call(customer: customers(:one)),
-        attributes: {
-        }
+        attributes: Hash[]
       )
     end
   end

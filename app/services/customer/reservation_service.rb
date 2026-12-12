@@ -52,12 +52,7 @@ class Customer::ReservationService
                  attributes[:customer_id].to_s != customer.id.to_s
              )
          )
-      return(
-        failure(
-          "Reservation customer does not match the authenticated customer",
-          :unprocessable_entity
-        )
-      )
+      return invalid_customer
     end
     unless event_id.is_a?(Integer) ? event_id.positive? : event_id.to_s.match?(/\A[1-9]\d*\z/)
       return failure("event_id must be a positive integer", :unprocessable_entity)
@@ -71,12 +66,7 @@ class Customer::ReservationService
     if coordinates_provided
       coordinates = [attributes[:row_id], attributes[:seat_start], attributes[:seat_end]]
       unless coordinates.all? { |value| value.is_a?(Integer) && value.positive? }
-        return(
-          failure(
-            "row_id, seat_start, and seat_end must be positive integers",
-            :unprocessable_entity
-          )
-        )
+        return invalid_coordinates
       end
       unless attributes[:seat_end] >= attributes[:seat_start] &&
                attributes[:seat_end] - attributes[:seat_start] + 1 == quantity
@@ -162,6 +152,14 @@ class Customer::ReservationService
     end
 
     principal.identity
+  end
+
+  def invalid_customer
+    failure("Reservation customer does not match the authenticated customer", :unprocessable_entity)
+  end
+
+  def invalid_coordinates
+    failure("row_id, seat_start, and seat_end must be positive integers", :unprocessable_entity)
   end
 
   def principal_owns_reservation?(reservation)

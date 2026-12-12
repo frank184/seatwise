@@ -6,8 +6,7 @@ class Staff::ReservationServiceTest < ActiveSupport::TestCase
       Staff::ReservationService.call(
         operation: :create,
         principal: Principals::Resolver.call(staff: Object.new),
-        attributes: {
-        }
+        attributes: Hash[]
       )
     end
   end
