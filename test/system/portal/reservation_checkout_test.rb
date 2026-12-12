@@ -24,7 +24,8 @@ module Portal
            normalized_test_name.include?("competing_guest") ||
            normalized_test_name.include?("deferred_pre_conflict_snapshot") ||
            normalized_test_name.include?("submitted_selection_stable") ||
-           normalized_test_name.include?("pending_snapshot_post_failure")
+           normalized_test_name.include?("pending_snapshot_post_failure") ||
+           normalized_test_name.include?("interrupted_hold_request")
         install_availability_preload
       end
       visit "/events/#{@event.id}"
@@ -543,14 +544,6 @@ module Portal
             status: "pending",
             attempts: 1,
             idempotencyKey: "hold-recovery-key",
-            attributes: {
-              event_id: Number(root.dataset.eventId),
-              quantity: 1,
-              row_id: 1,
-              seat_start: 4,
-              seat_end: 4,
-              email: "alex@example.com",
-            },
           },
         }));
       JS

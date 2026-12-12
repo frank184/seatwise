@@ -51,6 +51,27 @@ export default class extends Controller {
       if (stored && Array.isArray(stored.selectedSeats)) {
         const flow = { step: "seats", request: null, reservation: null, ...stored };
         if (flow.request?.status === "pending") {
+          if (!flow.request.attributes) {
+            const selected = flow.selectedSeats
+              .map((key) => /^(\d+):(\d+)$/.exec(key))
+              .filter(Boolean)
+              .map(([, rowId, seat]) => ({ rowId: Number(rowId), seat: Number(seat) }))
+              .sort((left, right) => left.seat - right.seat);
+            const sameRow = selected.every((seat) => seat.rowId === selected[0]?.rowId);
+            const contiguous = selected.every(
+              (seat, index) => index === 0 || seat.seat === selected[index - 1].seat + 1,
+            );
+            if (selected.length > 0 && sameRow && contiguous && flow.email) {
+              flow.request.attributes = {
+                event_id: Number(this.element.dataset.eventId),
+                quantity: selected.length,
+                row_id: selected[0].rowId,
+                seat_start: selected[0].seat,
+                seat_end: selected[selected.length - 1].seat,
+                email: flow.email,
+              };
+            }
+          }
           if (flow.request.attributes) {
             flow.request.status = "interrupted";
           } else {
@@ -698,23 +719,34 @@ export default class extends Controller {
           .toUpperCase()}`,
         email: attributes.email,
         status: reservation.status,
-        expiresAt: new Date(reservation.expires_at).getTime(),
+        expiresAt: reservation.expires_at ? new Date(reservation.expires_at).getTime() : null,
         seats: Array.from({ length: lastSeat - firstSeat + 1 }, (_, index) => ({
           rowId: String(reservation.row_id),
           rowLabel: row?.label || reservation.row_id,
           number: firstSeat + index,
         })),
       };
-      this.element.dataset.availabilityDeadline = String(this.flow.reservation.expiresAt);
+      const activeHold =
+        reservation.status === "held" && this.flow.reservation.expiresAt > Date.now();
+      if (activeHold) {
+        this.element.dataset.availabilityDeadline = String(this.flow.reservation.expiresAt);
+      } else {
+        delete this.element.dataset.availabilityDeadline;
+        this.flow.payment = null;
+        this.flow.paymentSession = null;
+      }
       this.flow.request.status = "succeeded";
       this.flow.request.responseStatus = 201;
-      this.flow.step = "payment";
+      this.flow.step =
+        reservation.status === "confirmed" ? "confirmed" : activeHold ? "payment" : "expired";
       this.selectedSeats.clear();
       this.saveFlow();
       this.syncSeatMapState();
       this.renderFlow();
-      this.startHoldClock();
-      await this.loadCheckout();
+      if (activeHold) {
+        this.startHoldClock();
+        await this.loadCheckout();
+      }
     } catch (failure) {
       this.flow.request.status = "failed";
       if (failure.status === 409) {

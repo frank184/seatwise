@@ -35,10 +35,10 @@
     = render "portal/customer/payments/processing"
     = render "portal/customer/reservations/confirmation"
     %section.space-y-5{hidden: "", "data-flow-stage": "expired", "aria-labelledby": "expired-title"}
-      = status_alert title: "Hold expired", description: "These seats are no longer reserved. Choose seats to begin again.", variant: :warning, icon: "clock-3", soft: true
+      = status_alert title: "Hold is no longer active", description: "These seats are no longer reserved. Choose seats to begin again.", variant: :warning, icon: "clock-3", soft: true
       %h2.reservation-stage-heading.w-fit.max-w-full.text-2xl.font-bold#expired-title{
         tabindex: "-1",
         "data-stage-heading": ""
       }
-        Your hold timed out
+        Your hold is no longer active
       = button "Choose seats again", variant: :primary, data: { action: "click->portal--reservation#startAgain" }
