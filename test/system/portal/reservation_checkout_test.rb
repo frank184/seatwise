@@ -272,6 +272,7 @@ module Portal
       JS
       assert_selector "[data-hold-submit][disabled]"
       assert_selector "[data-detail-rows] button[data-row='1'][data-seat='4'][disabled]"
+      wait_for_deferred_hold_response
 
       page.execute_script(<<~JS)
         const harness = window.__seatwiseAvailabilityHarness;
@@ -324,6 +325,7 @@ module Portal
       click_button "Continue to payment"
       assert_selector "[data-hold-submit][disabled]"
       assert_text "1 of 6 seats selected"
+      wait_for_deferred_hold_response
       page.execute_script("window.__resolveDeferredHoldResponse(409)")
 
       assert_selector "html[data-availability-event-requests='2']"
@@ -393,6 +395,7 @@ module Portal
         harness.resolveNext(harness.snapshotWithReservedSeat(4));
       JS
       assert_text "1 of 6 seats selected"
+      wait_for_deferred_hold_response
 
       page.execute_script(<<~JS)
         const harness = window.__seatwiseAvailabilityHarness;
@@ -502,6 +505,7 @@ module Portal
       JS
       assert_no_text "Those seats were just taken"
       assert_selector "[data-flow-stage='payment']", visible: false
+      wait_for_deferred_hold_response
 
       page.execute_script(<<~JS)
         const payload = window.__holdPayload;
@@ -1245,6 +1249,24 @@ module Portal
 
     def confirm_availability_subscription
       page.execute_script("window.__seatwiseAvailabilityHarness.confirmSubscription()")
+    end
+
+    def wait_for_deferred_hold_response
+      ready = page.evaluate_async_script(<<~JS)
+          const done = arguments[0];
+          const deadline = Date.now() + 5000;
+          const poll = () => {
+            if (typeof window.__resolveDeferredHoldResponse === "function") {
+              done(true);
+            } else if (Date.now() >= deadline) {
+              done(false);
+            } else {
+              setTimeout(poll, 25);
+            }
+          };
+          poll();
+        JS
+      assert ready, "the deferred hold response callback was not installed"
     end
 
     def availability_event_request_count
