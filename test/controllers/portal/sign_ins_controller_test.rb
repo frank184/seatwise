@@ -46,17 +46,25 @@ module Portal
       assert_nil ::Customer.find_by!(email: "first.booking@example.test").email_verified_at
     end
 
-    test "delivers a sign-in code to an eligible customer" do
+    test "normalizes the email and delegates code issuance to the customer service" do
       customer = customers(:one)
+      issued_email = nil
+      issue_code = ->(email:) do
+        issued_email = email
+        [customer, "123456"]
+      end
       ActionMailer::Base.deliveries.clear
 
-      post sign_in_code_path, params: { sign_in: { email: customer.email } }
+      with_method_stub(Customers::IssueSignInCode, :call, issue_code) do
+        post sign_in_code_path, params: { sign_in: { email: "  #{customer.email.upcase}  " } }
+      end
 
       assert_redirected_to sign_in_verify_path
+      assert_equal customer.email, issued_email
       delivered_email = ActionMailer::Base.deliveries.last
       assert delivered_email
       assert_equal [customer.email], delivered_email.to
-      assert_match(/\b\d{6}\b/, delivered_email.text_part.body.to_s)
+      assert_includes delivered_email.text_part.body.to_s, "123456"
     end
 
     test "invalid OTP does not establish an authenticated customer session" do
@@ -210,6 +218,14 @@ module Portal
     end
 
     private
+
+    def with_method_stub(target, name, replacement)
+      original = target.method(name)
+      target.define_singleton_method(name, &replacement)
+      yield
+    ensure
+      target.define_singleton_method(name, original)
+    end
 
     def request_code_for(email, return_to: nil)
       params = { sign_in: { email: } }

@@ -36,4 +36,12 @@ class Reservations::DispatchTest < ActiveSupport::TestCase
       Reservations::Dispatch.call(operation: :create, principal:, attributes: {})
     end
   end
+
+  test "rejects a principal type without a reservation operation" do
+    principal = Principals::Resolver.call(admin: Object.new)
+
+    assert_raises(Reservations::Dispatch::UnsupportedPrincipal) do
+      Reservations::Dispatch.call(operation: :create, principal:, attributes: {})
+    end
+  end
 end
