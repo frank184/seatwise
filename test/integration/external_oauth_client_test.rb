@@ -27,7 +27,7 @@ class ExternalOauthClientTest < ActionDispatch::IntegrationTest
   test "Portal authorization entry and customer reservation page render OAuth client settings" do
     get oauth_start_path, params: { return_to: "/account/reservations?filter=current" }
     assert_response :success
-    assert_select "#oauth-client-status[data-controller='portal--oauth'][data-autostart='true']"
+    assert_select "#oauth-client-status[data-controller='portal--customer--oauth'][data-autostart='true']"
     assert_select "#oauth-client-status[data-client-id=?]",
                   Doorkeeper::Application.find_by!(name: "Seatwise Portal").uid
     assert_select "#oauth-client-status[data-redirect-uri=?]",
@@ -49,7 +49,7 @@ class ExternalOauthClientTest < ActionDispatch::IntegrationTest
     get oauth_callback_path, params: { code: "callback-code", state: "callback-state" }
 
     assert_response :success
-    assert_select "#oauth-client-status[data-controller='portal--oauth']"
+    assert_select "#oauth-client-status[data-controller='portal--customer--oauth']"
     assert_select "#oauth-client-status[data-code='callback-code'][data-state='callback-state']"
     assert_select "#oauth-client-status[data-client-id=?]",
                   Doorkeeper::Application.find_by!(name: "Seatwise Portal").uid

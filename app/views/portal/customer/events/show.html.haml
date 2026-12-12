@@ -1,0 +1,137 @@
+- content_for :title, "Event details · Seatwise"
+.min-h-full{
+  class: "bg-base-200/60",
+  "data-action": "portal--customer--seat-map:selection-changed->portal--customer--reservation#handleSeatMapSelectionChanged portal--customer--seat-map:snapshot-reconciled->portal--customer--reservation#handleSeatMapSnapshotReconciled portal--customer--reservation:confirmation->portal--shared--alert#open portal--shared--alert:confirmed->portal--customer--reservation#handleAlertConfirmed portal--customer--reservation:refresh-availability->portal--customer--availability#refresh portal--customer--availability:refreshing->portal--customer--reservation#availabilityRefreshStarted portal--customer--availability:updated->portal--customer--reservation#applyAvailabilitySnapshot portal--customer--availability:failed->portal--customer--reservation#availabilityRefreshFailed portal--customer--checkout:ready->portal--customer--reservation#checkoutReady portal--customer--checkout:failed->portal--customer--reservation#checkoutFailed portal--customer--checkout:redirecting->portal--customer--reservation#checkoutRedirecting portal--customer--checkout:confirmed->portal--customer--reservation#checkoutConfirmed portal--customer--checkout:expired->portal--customer--reservation#checkoutExpired",
+  "data-controller": "portal--customer--reservation portal--shared--alert portal--customer--availability",
+  "data-event-id": "#{@event_id}",
+  "data-customer-email": @customer_email,
+  "data-event-show": ""
+}
+  %main.mx-auto.max-w-7xl.space-y-5.px-3.py-4.sm:px-7.sm:py-7
+    = link_to root_path, class: "btn btn-ghost btn-sm" do
+      = lucide "arrow-left", class: "size-4"
+      Back to events
+    .hidden.space-y-6#event-loading{"aria-live": "polite", hidden: ""}
+      = card card_class: "border border-base-300 bg-base-100", body_class: "gap-4" do
+        .skeleton.h-8{class: "w-1/3"}
+        .skeleton.h-5{class: "w-1/2"}
+        .skeleton.h-24.w-full
+      = card card_class: "border border-base-300 bg-base-100", body_class: "gap-4" do
+        .skeleton.h-6{class: "w-1/4"}
+        .skeleton.h-16.w-full
+    #event-error{hidden: ""}
+    #event-content{hidden: ""}
+      = card card_class: "overflow-hidden border border-base-300 bg-base-100", body_class: "gap-0 p-0" do
+        .grid{class: "min-[900px]:grid-cols-[1.1fr_0.9fr]"}
+          .relative.grid.min-h-36.place-items-center.overflow-hidden.bg-gradient-to-br.via-base-200{
+            class: "from-primary/10 to-secondary/15 min-[900px]:min-h-48"
+          }
+            %span.grid.size-14.place-items-center.rounded-full.text-primary.shadow-sm{
+              "aria-hidden": "true",
+              class: "bg-base-100/80"
+            }
+              = lucide "music-2", class: "size-6"
+            %span.badge.badge-lg.absolute.bottom-6.left-6.flex.items-center.gap-2{
+              class: "border-base-100/70 bg-base-100/90",
+              "data-detail-date": ""
+            }
+              = lucide "calendar-days", class: "size-4 text-primary"
+              %span{data: { detail_date_label: true }}
+
+            %time.badge.absolute.bottom-6.right-6{
+              class: "border border-base-100/70 bg-base-100/90 text-primary",
+              "data-detail-relative-time": ""
+            }
+
+          .flex.flex-col.justify-center.p-5.sm:p-9
+            = badge "Event details", variant: :primary, style: :outline, extra_class: "w-fit"
+            %h1{
+              class: "mt-3 text-[2.025rem] font-black leading-tight tracking-tight",
+              "data-detail-name": ""
+            }
+
+            %p.mt-2.flex.items-center.gap-2.text-base{
+              class: "text-base-content/65",
+              data: { detail_venue: true }
+            }
+              = lucide "map-pin", class: "size-4 shrink-0 text-secondary"
+              %span{data: { detail_venue_label: true }}
+
+            .divider
+            %dl.grid.grid-cols-2.gap-4.text-sm
+              %div
+                %dt.flex.items-center.gap-1.5{class: "text-base-content/55"}
+                  = lucide "clock-3", class: "size-4"
+                  Doors &amp; show
+                %dd.mt-1.font-semibold{"data-detail-start": ""}
+              %div
+                %dt.flex.items-center.gap-1.5{class: "text-base-content/55"}
+                  = lucide "clock-3", class: "size-4"
+                  Ends around
+                %dd.mt-1.font-semibold{"data-detail-end": ""}
+              %div
+                %dt.flex.items-center.gap-1.5{class: "text-base-content/55"}
+                  = lucide "armchair", class: "size-4"
+                  Room capacity
+                %dd.mt-1.font-semibold{"data-detail-seats": ""}
+              %div
+                %dt.flex.items-center.gap-1.5{class: "text-base-content/55"}
+                  = lucide "armchair", class: "size-4"
+                  Available now
+                %dd.mt-1.font-semibold.text-success{"data-detail-open": ""}
+            .mt-6
+              %div{data: { availability_change_notice: true }}
+                = status_alert title: "Availability can change", description: "Seat availability updates as guests book. Your seat status stays visible as you move through checkout.", variant: :info, icon: "info", soft: true
+              .alert.bg-base-200.flex.items-center.gap-3{
+                hidden: "",
+                role: "status",
+                data: { sold_out_notice: true }
+              }
+                = lucide "armchair", class: "size-5 shrink-0 text-base-content/60"
+                %div
+                  %h4.font-semibold Fully booked
+                  %p.text-sm
+                    There are no seats available right now. Check back later in case availability changes.
+        %section.border-t.border-base-300.p-5.sm:p-9{"aria-labelledby": "seating-title"}
+          .mb-4.flex.flex-wrap.items-end.justify-between.gap-3
+            %div
+              %p.text-sm.font-semibold.text-primary The room
+              %h2#seating-title{class: "mt-1 scroll-mt-24 text-[1.35rem] font-bold", tabindex: "-1"}
+                Seating overview
+            %span.text-sm{class: "text-base-content/55"} Seat map
+          %div{
+            "data-detail-rows": "",
+            "data-seat-map": "",
+            "data-controller": "portal--customer--seat-map",
+            "data-action": "portal--customer--availability:updated@window->portal--customer--seat-map#availabilityUpdated pointerup@window->portal--customer--seat-map#endDrag pointercancel@window->portal--customer--seat-map#endDrag",
+            "data-portal--customer--seat-map-selected-seats-value": "[]",
+            "data-portal--customer--seat-map-reservation-value": "{}",
+            "data-portal--customer--seat-map-busy-value": "true"
+          }
+            = data_table headers: %w[Row Seats], rows: [], size: :sm, wrapper_class: "bg-base-100", table_class: "min-w-max w-full [&_thead]:sr-only"
+            = render "portal/customer/seats/map_templates"
+          .mt-3.flex.flex-wrap.items-center.gap-2.text-sm{class: "text-base-content/75"}
+            %span.size-3.rounded-t-full.border.border-success{class: "bg-success/70"}
+
+            Open
+            %span.ml-3.size-3.rounded-t-full.border.border-dashed.bg-base-300{
+              class: "border-base-content/50"
+            }
+
+            Held or reserved
+            %span.ml-3.size-3.rounded-t-full.border.border-primary.bg-primary
+            %span{"data-seat-legend": ""} Your selection
+            %span.sr-only Each seat also has a text label with its status.
+          = render "portal/customer/reservations/selection_summary"
+          = render "portal/customer/reservations/checkout_flow"
+  %template#event-error-template
+    = status_alert title: "Event could not load", description: "Check your connection and try again.", variant: :error, icon: "triangle-alert", action: button("Retry", variant: :error, size: :sm, data: { action: "click->portal--customer--reservation#retry" })
+  %template#event-not-found-template
+    = card card_class: "border border-base-300 bg-base-100", body_class: "items-center py-14 text-center" do
+      = lucide "calendar-x", class: "size-9 text-base-content/35"
+      = card_title "Event not found"
+      %p.text-sm{class: "text-base-content/60"}
+        This event may have been removed or the link may be incorrect.
+      = button "Browse events", variant: :primary, size: :sm, href: root_path
+  = render "portal/customer/reservations/selection_templates"
+  = render "portal/shared/confirmation_dialog", id: "reservation-release-confirmation", title: "Release your held seats?", description: "Your seats will be released and may not be available if you reserve again.", confirm_label: "Release hold and choose seats", cancel_label: "Keep my seats"

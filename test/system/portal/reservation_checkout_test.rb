@@ -24,7 +24,8 @@ module Portal
            normalized_test_name.include?("competing_guest") ||
            normalized_test_name.include?("deferred_pre_conflict_snapshot") ||
            normalized_test_name.include?("submitted_selection_stable") ||
-           normalized_test_name.include?("pending_snapshot_post_failure")
+           normalized_test_name.include?("pending_snapshot_post_failure") ||
+           normalized_test_name.include?("interrupted_hold_request")
         install_availability_preload
       end
       visit "/events/#{@event.id}"
@@ -107,7 +108,7 @@ module Portal
       assert_text "You can select up to 6 seats."
       assert_equal 6,
                    page.evaluate_script(
-                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--reservation').selectedSeats.size"
+                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--customer--reservation').selectedSeats.size"
                    )
     end
 
@@ -115,14 +116,14 @@ module Portal
       assert_selector "html[data-availability-subscription='#{@event.id}']"
       assert_equal false,
                    page.evaluate_script(
-                     "Boolean(window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--reservation').selectionReady)"
+                     "Boolean(window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--customer--reservation').selectionReady)"
                    )
 
       confirm_availability_subscription
       assert_selector "#event-content:not([hidden])"
       assert_equal true,
                    page.evaluate_script(
-                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--reservation').selectionReady"
+                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--customer--reservation').selectionReady"
                    )
 
       selected_seats = page.evaluate_script(<<~JS)
@@ -144,19 +145,19 @@ module Portal
 
       page.execute_script(<<~JS)
         const root = document.querySelector("[data-event-show]");
-        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
         controller.selectionReady = false;
         const snapshot = structuredClone(window.__seatwiseAvailabilityHarness.lastSnapshot);
         const reservedSeat = #{selected_seats.first};
         window.__seatwiseAvailabilityHarness.reserveSeat(snapshot, reservedSeat);
-        window.dispatchEvent(new CustomEvent("portal--availability:updated", {
+        window.dispatchEvent(new CustomEvent("portal--customer--availability:updated", {
           detail: { event: snapshot, requestIds: [] },
         }));
       JS
 
       assert_equal 0,
                    page.evaluate_script(
-                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--reservation').selectedSeats.size"
+                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--customer--reservation').selectedSeats.size"
                    )
       assert_equal [], page.evaluate_script(<<~JS)
         (() => {
@@ -167,7 +168,7 @@ module Portal
       assert_text "Selected seats are no longer available. Choose available seats to continue."
       assert_equal true,
                    page.evaluate_script(
-                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--reservation').selectionReady"
+                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--customer--reservation').selectionReady"
                    )
     end
 
@@ -175,7 +176,7 @@ module Portal
       legacy_flow = page.evaluate_script(<<~JS)
         (() => {
           const root = document.querySelector("[data-event-show]");
-          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
           sessionStorage.setItem(controller.storageKey, JSON.stringify({
             step: "email", selectedSeats: ["1:4"], furthestStep: 2, showTimeline: true,
             email: "alex@example.com", request: null, reservation: null,
@@ -189,7 +190,7 @@ module Portal
       legacy_payment_flow = page.evaluate_script(<<~JS)
         (() => {
           const root = document.querySelector("[data-event-show]");
-          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
           sessionStorage.setItem(controller.storageKey, JSON.stringify({
             step: "payment", selectedSeats: [], furthestStep: 3, showTimeline: true,
             email: "alex@example.com", request: { status: "succeeded" },
@@ -229,7 +230,7 @@ module Portal
       find("#reservation-email").fill_in with: "alex@example.com"
       page.execute_script(<<~JS)
         const snapshot = structuredClone(window.__seatwiseAvailabilityHarness.lastSnapshot);
-        window.dispatchEvent(new CustomEvent("portal--availability:updated", {
+        window.dispatchEvent(new CustomEvent("portal--customer--availability:updated", {
           detail: { event: snapshot, requestIds: [] },
         }));
       JS
@@ -264,7 +265,7 @@ module Portal
       assert_equal "pending", page.evaluate_script(<<~JS)
         (() => {
           const controller = window.Stimulus.getControllerForElementAndIdentifier(
-            document.querySelector("[data-event-show]"), "portal--reservation"
+            document.querySelector("[data-event-show]"), "portal--customer--reservation"
           );
           return controller.flow.request.status;
         })()
@@ -277,7 +278,7 @@ module Portal
         const root = document.querySelector("[data-event-show]");
         const snapshot = structuredClone(harness.lastSnapshot);
         harness.reserveSeat(snapshot, 4);
-        root.dispatchEvent(new CustomEvent("portal--availability:updated", {
+        root.dispatchEvent(new CustomEvent("portal--customer--availability:updated", {
           bubbles: true,
           detail: { event: snapshot, requestIds: [] },
         }));
@@ -411,7 +412,7 @@ module Portal
         page.evaluate_script(<<~JS)
         (() => {
           const root = document.querySelector("[data-event-show]");
-          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
           return {
             selectedSeats: [...controller.selectedSeats],
             persistedSeats: JSON.parse(sessionStorage.getItem(controller.storageKey)).selectedSeats,
@@ -438,7 +439,7 @@ module Portal
         page.evaluate_script(<<~JS)
         (() => {
           const root = document.querySelector("[data-event-show]");
-          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
           return { selectionReady: controller.selectionReady, reconciliationRequired: controller.reconciliationRequired };
         })()
       JS
@@ -447,7 +448,7 @@ module Portal
       assert_equal [], page.evaluate_script(<<~JS)
         (() => {
           const root = document.querySelector("[data-event-show]");
-          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
           return [...controller.selectedSeats];
         })()
       JS
@@ -490,13 +491,13 @@ module Portal
       page.execute_script(<<~JS)
         const harness = window.__seatwiseAvailabilityHarness;
         const snapshot = harness.snapshotWithReservedSeat(4);
-        window.dispatchEvent(new CustomEvent("portal--availability:updated", {
+        window.dispatchEvent(new CustomEvent("portal--customer--availability:updated", {
           detail: { event: snapshot, requestIds: [] },
         }));
       JS
       assert_equal 1, page.evaluate_script(<<~JS)
         window.Stimulus.getControllerForElementAndIdentifier(
-          document.querySelector("[data-event-show]"), "portal--reservation"
+          document.querySelector("[data-event-show]"), "portal--customer--reservation"
         ).selectedSeats.size
       JS
       assert_no_text "Those seats were just taken"
@@ -519,9 +520,40 @@ module Portal
       assert_no_text "Those seats were just taken"
       assert_equal 0, page.evaluate_script(<<~JS)
         window.Stimulus.getControllerForElementAndIdentifier(
-          document.querySelector("[data-event-show]"), "portal--reservation"
+          document.querySelector("[data-event-show]"), "portal--customer--reservation"
         ).selectedSeats.size
       JS
+    end
+
+    test "recovers an interrupted hold request after reload with the same idempotency key" do
+      confirm_availability_subscription
+      assert_selector "#event-content:not([hidden])"
+      page.execute_script(<<~JS)
+        const root = document.querySelector("[data-event-show]");
+        const key = `seatwise:reservation:${root.dataset.eventId}`;
+        sessionStorage.setItem(key, JSON.stringify({
+          step: "seats",
+          selectedSeats: ["1:4"],
+          email: "alex@example.com",
+          showTimeline: true,
+          furthestStep: 1,
+          reservation: null,
+          request: {
+            method: "POST",
+            path: "/api/v1/reservations",
+            status: "pending",
+            attempts: 1,
+            idempotencyKey: "hold-recovery-key",
+          },
+        }));
+      JS
+
+      page.refresh
+      assert_selector "#event-content:not([hidden])"
+      assert_selector "[data-flow-stage='payment']:not([hidden])", wait: 10
+      assert_equal "hold-recovery-key", page.evaluate_script("window.__recoveredHoldIdempotencyKey")
+      assert_equal 4, page.evaluate_script("window.__recoveredHoldPayload.seat_start")
+      assert_no_text "Selected seats are no longer available"
     end
 
     test "keeps seat nodes stable while dragging and clicking another seat" do
@@ -560,7 +592,7 @@ module Portal
       assert_equal true, page.evaluate_script("window.__seatMapDragNodesPreserved")
       assert_equal 3,
                    page.evaluate_script(
-                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--reservation').selectedSeats.size"
+                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--customer--reservation').selectedSeats.size"
                    )
     end
 
@@ -577,14 +609,14 @@ module Portal
         const harness = window.__seatwiseAvailabilityHarness;
         const root = document.querySelector("[data-event-show]");
         const reservationController = window.Stimulus.getControllerForElementAndIdentifier(
-          root, "portal--reservation"
+          root, "portal--customer--reservation"
         );
         clearInterval(reservationController.holdTimer);
         const deadline = Date.now() + 30000;
         reservationController.flow.reservation.expiresAt = deadline;
         harness.deadline = deadline;
         harness.deferNext = true;
-        root.dispatchEvent(new CustomEvent("portal--reservation:refresh-availability", { bubbles: true }));
+        root.dispatchEvent(new CustomEvent("portal--customer--reservation:refresh-availability", { bubbles: true }));
       JS
       assert_equal 2, availability_event_request_count
 
@@ -592,7 +624,7 @@ module Portal
         const harness = window.__seatwiseAvailabilityHarness;
         const root = document.querySelector("[data-event-show]");
         const reservationController = window.Stimulus.getControllerForElementAndIdentifier(
-          root, "portal--reservation"
+          root, "portal--customer--reservation"
         );
         harness.deferNext = true;
         harness.originalDateNow = Date.now;
@@ -603,7 +635,7 @@ module Portal
 
       assert_equal({ "step" => "payment", "status" => "held" }, page.execute_script(<<~JS))
           const root = document.querySelector("[data-event-show]");
-          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
           return { step: controller.flow.step, status: controller.flow.reservation.status };
         JS
       assert_selector "[data-detail-rows][aria-busy]"
@@ -635,7 +667,7 @@ module Portal
       assert_equal 0, page.evaluate_script("window.__availabilityDeleteCalls || 0")
       assert_equal "expired", page.execute_script(<<~JS)
         const root = document.querySelector("[data-event-show]");
-        return window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation").flow.reservation.status;
+        return window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation").flow.reservation.status;
       JS
       assert_selector "ul[aria-label='Reservation progress'] li", count: 3
       assert_no_text "Email & hold"
@@ -649,7 +681,7 @@ module Portal
       initial_hold_key = page.evaluate_script(<<~JS)
         (() => {
           const root = document.querySelector("[data-event-show]");
-          return window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation").flow.request.idempotencyKey;
+          return window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation").flow.request.idempotencyKey;
         })()
       JS
       page.execute_script(
@@ -670,7 +702,7 @@ module Portal
         page.evaluate_script(<<~JS)
         (() => {
           const root = document.querySelector("[data-event-show]");
-          const flow = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation").flow;
+          const flow = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation").flow;
           return { reservation: flow.reservation, request: flow.request, payment: flow.payment, paymentSession: flow.paymentSession };
         })()
       JS
@@ -680,7 +712,7 @@ module Portal
       retry_hold = page.evaluate_script(<<~JS)
         (() => {
           const root = document.querySelector("[data-event-show]");
-          const flow = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation").flow;
+          const flow = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation").flow;
           return { key: flow.request.idempotencyKey, attempts: flow.request.attempts, seatStart: window.__holdPayload.seat_start };
         })()
       JS
@@ -737,7 +769,7 @@ module Portal
       page.execute_script(<<~JS)
         const harness = window.__seatwiseAvailabilityHarness;
         const root = document.querySelector("[data-event-show]");
-        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
         const row = controller.event.rows.find((item) => String(item.row_id) === "1");
         const number = Array.from({ length: row.seat_count }, (_, index) => index + 1)
           .find((seatNumber) => !row.reserved_seats.includes(seatNumber));
@@ -747,7 +779,7 @@ module Portal
         controller.flow.request = { status: "failed", idempotencyKey: "old-request-key" };
         const snapshot = structuredClone(harness.lastSnapshot);
         harness.reserveSeat(snapshot, number);
-        root.dispatchEvent(new CustomEvent("portal--availability:updated", {
+        root.dispatchEvent(new CustomEvent("portal--customer--availability:updated", {
           bubbles: true,
           detail: { event: snapshot, requestIds: [] },
         }));
@@ -795,7 +827,7 @@ module Portal
       assert_equal canonical_availability, displayed_availability
       assert_equal canonical_availability,
                    page.evaluate_script(
-                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--reservation').event.available_count"
+                     "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector('[data-event-show]'), 'portal--customer--reservation').event.available_count"
                    )
     end
 
@@ -849,7 +881,7 @@ module Portal
       page.execute_script(<<~JS)
         const harness = window.__seatwiseAvailabilityHarness;
         const root = document.querySelector("[data-event-show]");
-        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
         harness.failNext = true;
         controller.startAgain();
       JS
@@ -905,7 +937,7 @@ module Portal
       # Isolate stage teardown here; the user-facing release-and-reselect path is covered above.
       page.execute_script(<<~JS)
         const root = document.querySelector("[data-event-show]");
-        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
         controller.flow.step = "seats";
         controller.renderFlow();
       JS
@@ -921,7 +953,7 @@ module Portal
       begin_checkout(wait_for_payment: false)
       page.execute_script(<<~JS)
         const root = document.querySelector("[data-event-show]");
-        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
         Promise.all([controller.loadCheckout(), controller.loadCheckout()]);
       JS
 
@@ -1000,7 +1032,7 @@ module Portal
         url.searchParams.set("session_id", "cs_test_987");
         history.replaceState({}, "", url.toString());
         const root = document.querySelector("[data-event-show]");
-        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
         controller.flow.reservation.expiresAt = Date.now() - 1000;
         controller.restoreCheckoutReturn("cs_test_987");
       JS
@@ -1018,7 +1050,7 @@ module Portal
         url.searchParams.set("session_id", "cs_test_missing");
         history.replaceState({}, "", url.toString());
         const root = document.querySelector("[data-event-show]");
-        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+        const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
         controller.flow.reservation = null;
         controller.restoreCheckoutReturn("cs_test_missing");
       JS
@@ -1033,7 +1065,7 @@ module Portal
       assert_selector "button[data-payment-retry]:not([hidden])"
       page.execute_script(<<~JS)
         const root = document.querySelector("[data-event-show]");
-        window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation").renderFlow();
+        window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation").renderFlow();
       JS
       assert_selector "button[data-payment-submit][disabled]"
       click_button "Retry payment setup"
@@ -1059,7 +1091,7 @@ module Portal
       page.evaluate_script(<<~JS)
         (() => {
           const root = document.querySelector("[data-event-show]");
-          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--reservation");
+          const controller = window.Stimulus.getControllerForElementAndIdentifier(root, "portal--customer--reservation");
           const button = root.querySelector("[data-hold-submit]");
           const email = root.querySelector("[name=email]");
           const seatMap = root.querySelector("[data-seat-map]");
@@ -1095,6 +1127,7 @@ module Portal
             eventRequests: 0,
             pending: [],
             lastSnapshot: null,
+            recoverInterruptedHold: #{name.include?("interrupted_hold_request") ? "true" : "false"},
           };
           if (harness.deferInitialFallback) {
             const nativeSetTimeout = window.setTimeout.bind(window);
@@ -1149,6 +1182,17 @@ module Portal
           };
           window.fetch = async (input, init = {}) => {
             const url = new URL(typeof input === "string" ? input : input.url, window.location.href);
+            if (
+              harness.recoverInterruptedHold &&
+              url.pathname === "/api/v1/reservations" &&
+              init.method === "POST"
+            ) {
+              window.__recoveredHoldPayload = JSON.parse(init.body);
+              window.__recoveredHoldIdempotencyKey = new Headers(init.headers).get("Idempotency-Key");
+              return new Response(JSON.stringify({ id: 987, event_id: #{@event.id}, row_id: 1,
+                seat_start: 4, seat_end: 4, status: "held", expires_at: new Date(Date.now() + 300000).toISOString() }),
+                { status: 201, headers: { "Content-Type": "application/json" } });
+            }
             if (url.pathname === "/api/v1/events/#{@event.id}" && (!init.method || init.method === "GET")) {
               harness.eventRequests += 1;
               document.documentElement.dataset.availabilityEventRequests = String(harness.eventRequests);

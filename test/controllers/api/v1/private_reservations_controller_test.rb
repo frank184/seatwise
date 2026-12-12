@@ -277,7 +277,98 @@ module Api
         assert @owned_reservation.reload.cancelled?
       end
 
+      test "dispatches customer reservation operations with the authenticated principal" do
+        customer = customers(:one)
+        owned_reservation = @owned_reservation
+        token = token_for(customer, scopes: "reservations:read reservations:manage")
+        calls = []
+        dispatch =
+          lambda do |operation:, principal:, attributes:|
+            calls << { operation:, principal:, attributes: }
+            case operation
+            when :index
+              relation = customer.reservations.includes(event: :venue)
+              Reservations::Customer::Index::Result.new(
+                reservations: relation.page(1).per(10),
+                total_count: relation.count,
+                venues: []
+              )
+            when :show
+              owned_reservation
+            when :cancel
+              owned_reservation.update!(status: :cancelled)
+              owned_reservation
+            end
+          end
+
+        with_dispatch_stub(dispatch) do
+          get api_v1_reservations_path,
+              params: {
+                status: "active",
+                page: 2
+              },
+              headers: bearer(token)
+          assert_response :success
+
+          get api_v1_reservation_path(owned_reservation), headers: bearer(token)
+          assert_response :success
+
+          delete api_v1_reservation_path(owned_reservation), headers: bearer(token)
+          assert_response :success
+        end
+
+        assert_equal %i[index show cancel], calls.map { |call| call.fetch(:operation) }
+        assert calls.all? { |call| call.fetch(:principal).type == :customer }
+        assert calls.all? { |call| call.fetch(:principal).identity == customer }
+        assert_equal "active", calls.first.fetch(:attributes).fetch(:status)
+        assert_equal owned_reservation.id.to_s, calls.second.fetch(:attributes).fetch(:id)
+        assert_equal owned_reservation, calls.third.fetch(:attributes).fetch(:reservation)
+      end
+
+      test "dispatches authenticated customer creation with owner-bound attributes" do
+        customer = customers(:one)
+        reservation = @owned_reservation
+        token = token_for(customer, scopes: "reservations:manage")
+        dispatched = nil
+        dispatch =
+          lambda do |operation:, principal:, attributes:|
+            dispatched = { operation:, principal:, attributes: }
+            Reservations::Customer::Create::Result.new(
+              reservation:,
+              status: :created,
+              error: nil,
+              error_status: nil
+            )
+          end
+
+        with_dispatch_stub(dispatch) do
+          post api_v1_reservations_path,
+               params: {
+                 event_id: @event.id,
+                 quantity: 1,
+                 email: customer.email
+               },
+               headers: bearer(token),
+               as: :json
+        end
+
+        assert_response :created
+        assert_equal :create, dispatched.fetch(:operation)
+        assert_equal :customer, dispatched.fetch(:principal).type
+        assert_equal customer, dispatched.fetch(:principal).identity
+        assert_equal customer.email, dispatched.fetch(:attributes).fetch(:email)
+        assert_nil dispatched.fetch(:attributes)[:customer_id]
+      end
+
       private
+
+      def with_dispatch_stub(replacement)
+        original = Reservations::Dispatch.method(:call)
+        Reservations::Dispatch.define_singleton_method(:call, &replacement)
+        yield
+      ensure
+        Reservations::Dispatch.define_singleton_method(:call, original)
+      end
 
       def create_event
         Event.create!(

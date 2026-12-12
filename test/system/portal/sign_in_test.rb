@@ -3,7 +3,7 @@ require "application_system_test_case"
 module Portal
   class SignInTest < ApplicationSystemTestCase
     setup do
-      Portal::SignInsController::RATE_LIMIT_STORE.clear
+      Portal::Customer::SignInsController::RATE_LIMIT_STORE.clear
       ActionMailer::Base.deliveries.clear
     end
 
@@ -20,7 +20,7 @@ module Portal
 
       assert_current_path root_path
       assert_equal "system-buyer@example.test",
-                   Customer.find_by!(email: "system-buyer@example.test").email
+                   ::Customer.find_by!(email: "system-buyer@example.test").email
     end
   end
 end

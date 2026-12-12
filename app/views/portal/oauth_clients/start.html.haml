@@ -3,7 +3,7 @@
   = card title: "Connecting securely", description: "Checking your account before opening your reservations.", title_class: "text-2xl", description_class: "mt-2", body_class: "gap-0 p-6 sm:p-8" do
     .mt-7#oauth-client-status{
       data: {
-        controller: "portal--oauth",
+        controller: "portal--customer--oauth",
         autostart: "true",
         client_id: @client_id,
         redirect_uri: @redirect_uri,

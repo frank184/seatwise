@@ -2,30 +2,30 @@ require "test_helper"
 
 module Portal
   class SignInsControllerTest < ActionDispatch::IntegrationTest
-    setup { Portal::SignInsController::RATE_LIMIT_STORE.clear }
+    setup { Portal::Customer::SignInsController::RATE_LIMIT_STORE.clear }
 
     test "sign-in form includes a CSRF token" do
-      old_forgery_protection = Portal::SignInsController.allow_forgery_protection
-      Portal::SignInsController.allow_forgery_protection = true
+      old_forgery_protection = Portal::Customer::SignInsController.allow_forgery_protection
+      Portal::Customer::SignInsController.allow_forgery_protection = true
       get sign_in_path
 
       assert_response :success
       assert_select "form[action='#{sign_in_code_path}'] input[name='authenticity_token']"
       assert_select "input[type=email][name='sign_in[email]'][required]"
     ensure
-      Portal::SignInsController.allow_forgery_protection = old_forgery_protection
+      Portal::Customer::SignInsController.allow_forgery_protection = old_forgery_protection
     end
 
     test "rejects a code request without a valid CSRF token" do
-      old_forgery_protection = Portal::SignInsController.allow_forgery_protection
-      Portal::SignInsController.allow_forgery_protection = true
+      old_forgery_protection = Portal::Customer::SignInsController.allow_forgery_protection
+      Portal::Customer::SignInsController.allow_forgery_protection = true
 
       post sign_in_code_path, params: { sign_in: { email: "buyer@example.test" } }
 
       assert_response :unprocessable_entity
-      assert_nil Customer.find_by(email: "buyer@example.test")
+      assert_nil ::Customer.find_by(email: "buyer@example.test")
     ensure
-      Portal::SignInsController.allow_forgery_protection = old_forgery_protection
+      Portal::Customer::SignInsController.allow_forgery_protection = old_forgery_protection
     end
 
     test "known and unknown email requests return the same generic response shape" do
@@ -42,26 +42,34 @@ module Portal
 
       assert_equal responses.first, responses.second
       assert_equal "first.booking@example.test",
-                   Customer.find_by!(email: "first.booking@example.test").email
-      assert_nil Customer.find_by!(email: "first.booking@example.test").email_verified_at
+                   ::Customer.find_by!(email: "first.booking@example.test").email
+      assert_nil ::Customer.find_by!(email: "first.booking@example.test").email_verified_at
     end
 
-    test "delivers a sign-in code to an eligible customer" do
+    test "normalizes the email and delegates code issuance to the customer service" do
       customer = customers(:one)
+      issued_email = nil
+      issue_code = ->(email:) do
+        issued_email = email
+        [customer, "123456"]
+      end
       ActionMailer::Base.deliveries.clear
 
-      post sign_in_code_path, params: { sign_in: { email: customer.email } }
+      with_method_stub(Customers::IssueSignInCode, :call, issue_code) do
+        post sign_in_code_path, params: { sign_in: { email: "  #{customer.email.upcase}  " } }
+      end
 
       assert_redirected_to sign_in_verify_path
+      assert_equal customer.email, issued_email
       delivered_email = ActionMailer::Base.deliveries.last
       assert delivered_email
       assert_equal [customer.email], delivered_email.to
-      assert_match(/\b\d{6}\b/, delivered_email.text_part.body.to_s)
+      assert_includes delivered_email.text_part.body.to_s, "123456"
     end
 
     test "invalid OTP does not establish an authenticated customer session" do
       request_code_for("first.booking@example.test")
-      customer = Customer.find_by!(email: "first.booking@example.test")
+      customer = ::Customer.find_by!(email: "first.booking@example.test")
 
       post sign_in_verify_path, params: { sign_in: { code: "bad-code" } }
 
@@ -210,6 +218,14 @@ module Portal
     end
 
     private
+
+    def with_method_stub(target, name, replacement)
+      original = target.method(name)
+      target.define_singleton_method(name, &replacement)
+      yield
+    ensure
+      target.define_singleton_method(name, original)
+    end
 
     def request_code_for(email, return_to: nil)
       params = { sign_in: { email: } }
