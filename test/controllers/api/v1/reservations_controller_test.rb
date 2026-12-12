@@ -383,6 +383,27 @@ module Api
         assert_equal "unprocessable_entity", response.parsed_body.dig("error", "code")
       end
 
+      test "rejects malformed selected-seat coordinates instead of allocating another range" do
+        post api_v1_reservations_path,
+             params: {
+               event_id: @event.id,
+               quantity: 1,
+               email: "buyer@example.com",
+               row_id: [],
+               seat_start: 4,
+               seat_end: 4
+             },
+             headers: {
+               "Idempotency-Key" => "reservation-malformed-coordinates-1"
+             },
+             as: :json
+
+        assert_response :unprocessable_entity
+        assert_equal "row_id, seat_start, and seat_end must be positive integers",
+                     response.parsed_body.dig("error", "message")
+        assert_empty @event.reservations
+      end
+
       test "rejects selected seats beyond the requested row" do
         post api_v1_reservations_path,
              params: {

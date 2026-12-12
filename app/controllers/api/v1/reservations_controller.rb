@@ -1,32 +1,30 @@
 module Api
   module V1
     class ReservationsController < BaseController
-      PER_PAGE = 10
-
       def index
         return unless require_customer_scope!("reservations:read")
 
         response.headers["Cache-Control"] = "no-store"
-        expire_due_holds
-        reservations = current_customer.reservations.includes(event: :venue)
-        reservations = filter_reservations(reservations)
-        total_count = reservations.count
-        total_pages = (total_count.to_f / PER_PAGE).ceil
-        requested_page = params[:page].to_s.to_i
-        page = [[requested_page, 1].max, [total_pages, 1].max].min
-        reservations = reservations.order(created_at: :desc, id: :desc).page(page).per(PER_PAGE)
+        result =
+          Customer::ReservationService.call(
+            operation: :index,
+            principal: current_customer_principal,
+            attributes: index_attributes
+          )
+        reservations = result.reservations
+        total_pages = (result.total_count.to_f / reservations.limit_value).ceil
 
         render json: {
                  data: reservations.map { |reservation| reservation_payload(reservation) },
                  meta: {
                    count: reservations.size,
-                   total_count:,
+                   total_count: result.total_count,
                    page: reservations.current_page,
                    per_page: reservations.limit_value,
                    total_pages:,
                    next_page: reservations.next_page,
                    previous_page: reservations.prev_page,
-                   venues: reservation_venues,
+                   venues: result.venues,
                    api_version: "v1"
                  }
                }
@@ -35,7 +33,14 @@ module Api
       def show
         return unless require_customer_scope!("reservations:read")
 
-        reservation = current_customer.reservations.find(params[:id])
+        reservation =
+          Customer::ReservationService.call(
+            operation: :show,
+            principal: current_customer_principal,
+            attributes: {
+              id: params[:id]
+            }
+          )
         response.headers["Cache-Control"] = "no-store"
         render json: reservation_payload(reservation)
       rescue ActiveRecord::RecordNotFound
@@ -72,7 +77,13 @@ module Api
           return render_error("Only active holds can be cancelled", :conflict)
         end
 
-        reservation.with_lock { reservation.update!(status: :cancelled) if reservation.held? }
+        Customer::ReservationService.call(
+          operation: :cancel,
+          principal: current_reservation_principal,
+          attributes: {
+            reservation:
+          }
+        )
         response.headers["Cache-Control"] = "no-store"
         render json: { id: reservation.id, status: reservation.status }
       rescue ActiveRecord::RecordNotFound
@@ -85,55 +96,26 @@ module Api
         Guest.resolve(request.headers["X-Seatwise-Guest-Token"])
       end
 
-      def filter_reservations(reservations)
-        case params[:status]
-        when "active"
-          reservations = reservations.where(status: %i[held confirmed])
-        when "history"
-          reservations = reservations.where(status: %i[expired cancelled])
-        when "held", "confirmed", "cancelled", "expired"
-          reservations = reservations.where(status: params[:status])
-        end
+      def current_customer_principal
+        Principals::Resolver.call(customer: current_customer)
+      end
 
-        if params[:venue_id].present?
-          venue_id = Integer(params[:venue_id], 10)
-          reservations = reservations.joins(event: :venue).where(venues: { id: venue_id })
-        end
-
-        query = params[:q].to_s.strip
-        return reservations if query.blank?
-
-        pattern = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
-        reservations.joins(event: :venue).where(
-          "CAST(reservations.id AS TEXT) ILIKE :query OR events.name ILIKE :query OR venues.name ILIKE :query",
-          query: pattern
+      def current_reservation_principal
+        Principals::Resolver.call(
+          customer: current_customer,
+          guest: current_customer ? nil : current_guest
         )
-      rescue ArgumentError
-        reservations.none
       end
 
-      def expire_due_holds
-        current_customer
-          .reservations
-          .where(status: :held)
-          .where("hold_expires_at <= ?", Time.current)
-          .find_each { |reservation| Reservations::ExpireIfDue.call(reservation:) }
-      end
-
-      def reservation_venues
-        current_customer
-          .reservations
-          .joins(event: :venue)
-          .distinct
-          .order("venues.name")
-          .pluck("venues.id", "venues.name")
-          .map { |id, name| { id:, name: } }
+      def index_attributes
+        params.to_unsafe_h.slice("page", "status", "venue_id", "q").symbolize_keys
       end
 
       def create_attributes
+        allowed = %w[event_id quantity row_id seat_start seat_end email customer_id]
         params
-          .permit(:event_id, :quantity, :row_id, :seat_start, :seat_end, :email, :customer_id)
-          .to_h
+          .to_unsafe_h
+          .slice(*allowed)
           .symbolize_keys
           .merge(
             idempotency_key: request.headers["Idempotency-Key"],

@@ -8,9 +8,7 @@ The V1 API remains a single client-neutral contract. Routes such as `POST /api/v
 
 The resolver is deliberately a pure value resolver: it receives identity objects from the caller, permits at most one principal, and does not inspect headers, cookies, sessions, request parameters, or identity-provider claims. Authentication and provisioning remain separate concerns. The current API supplies only its existing verified Customer and Guest identities. The Staff PORO does not imply that staff identity, membership, permissions, or reservation creation exists.
 
-`Customer::ReservationService` owns customer/guest reservation creation behavior, including validation, exact-seat allocation, idempotency, hold creation, and expiry scheduling. The controller remains responsible for HTTP authentication/scope checks, request parameter filtering, and JSON rendering. Shared hold-expiry and payment lifecycle behavior remains in its existing services.
-
-Reservation listing, detail lookup, and cancellation remain in their existing API controller/policy path for now. They are customer-only today and do not yet need actor dispatch; move them behind actor-specific use cases when a real cross-actor operation or a clearer boundary justifies that change.
+`Customer::ReservationService` owns customer/guest reservation use cases: creation, listing, detail lookup, and cancellation. The controller remains responsible for HTTP authentication/scope checks, ownership/policy checks, request parameter filtering, and JSON rendering. Shared hold-expiry and payment lifecycle behavior remains in its existing services. Listing and detail lookup currently require a Customer principal; cancellation supports the authenticated Customer or Guest principal after the controller's resource authorization succeeds.
 
 ## Portal boundaries
 
