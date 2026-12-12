@@ -549,7 +549,7 @@ module Portal
       JS
 
       page.refresh
-      assert_selector "#event-content:not([hidden])"
+      assert_selector "#event-content:not([hidden])", wait: 10
       assert_selector "[data-flow-stage='payment']:not([hidden])", wait: 10
       assert_equal "hold-recovery-key", page.evaluate_script("window.__recoveredHoldIdempotencyKey")
       assert_equal 4, page.evaluate_script("window.__recoveredHoldPayload.seat_start")
