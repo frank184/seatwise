@@ -6,7 +6,7 @@ module Api
 
         response.headers["Cache-Control"] = "no-store"
         result =
-          Customer::ReservationService.call(
+          Reservations::Dispatch.call(
             operation: :index,
             principal: current_customer_principal,
             attributes: index_attributes
@@ -34,7 +34,7 @@ module Api
         return unless require_customer_scope!("reservations:read")
 
         reservation =
-          Customer::ReservationService.call(
+          Reservations::Dispatch.call(
             operation: :show,
             principal: current_customer_principal,
             attributes: {
@@ -57,7 +57,8 @@ module Api
             customer: current_customer,
             guest: current_customer ? nil : current_guest
           )
-        result = ReservationService::Create.call(principal:, attributes: create_attributes)
+        result =
+          Reservations::Dispatch.call(operation: :create, principal:, attributes: create_attributes)
         return render_error(result.error, result.error_status) unless result.success?
 
         response.headers["Cache-Control"] = "no-store"
@@ -77,7 +78,7 @@ module Api
           return render_error("Only active holds can be cancelled", :conflict)
         end
 
-        Customer::ReservationService.call(
+        Reservations::Dispatch.call(
           operation: :cancel,
           principal: current_reservation_principal,
           attributes: {

@@ -1,32 +1,18 @@
 require "digest"
 require "set"
 
-class Customer::ReservationService
+class Reservations::Customer::Create
   HOLD_DURATION = 5.minutes
   MAX_QUANTITY = 6
-  PER_PAGE = 10
   Result =
     Data.define(:reservation, :status, :error, :error_status) do
       def success?
         error.nil?
       end
     end
-  IndexResult = Data.define(:reservations, :total_count, :venues)
 
-  def self.call(operation:, principal:, attributes:)
-    service = new(principal:, attributes:)
-    case operation
-    when :create
-      service.create
-    when :index
-      service.index
-    when :show
-      service.show
-    when :cancel
-      service.cancel
-    else
-      raise ArgumentError, "Unsupported customer reservation operation: #{operation}"
-    end
+  def self.call(principal:, attributes:)
+    new(principal:, attributes:).call
   end
 
   def initialize(principal:, attributes:)
@@ -34,7 +20,7 @@ class Customer::ReservationService
     @attributes = attributes.symbolize_keys
   end
 
-  def create
+  def call
     customer = principal.type == :customer ? principal.identity : nil
     guest = principal.type == :guest ? principal.identity : attributes[:guest_capability]
     event_id = attributes[:event_id]
@@ -113,46 +99,9 @@ class Customer::ReservationService
     failure("Those seats were just claimed; retry with a new Idempotency-Key", :conflict)
   end
 
-  def index
-    customer = customer_principal!
-    expire_due_holds(customer)
-    reservations = filter_reservations(customer.reservations.includes(event: :venue))
-    total_count = reservations.count
-    total_pages = (total_count.to_f / PER_PAGE).ceil
-    requested_page = attributes[:page].to_s.to_i
-    page = [[requested_page, 1].max, [total_pages, 1].max].min
-    IndexResult.new(
-      reservations: reservations.order(created_at: :desc, id: :desc).page(page).per(PER_PAGE),
-      total_count:,
-      venues: reservation_venues(customer)
-    )
-  end
-
-  def show
-    customer_principal!.reservations.find(attributes[:id])
-  end
-
-  def cancel
-    reservation = attributes.fetch(:reservation)
-    unless principal_owns_reservation?(reservation)
-      raise ArgumentError, "The principal must own the reservation"
-    end
-
-    reservation.with_lock { reservation.update!(status: :cancelled) if reservation.held? }
-    reservation
-  end
-
   private
 
   attr_reader :principal, :attributes
-
-  def customer_principal!
-    unless principal.type == :customer
-      raise ArgumentError, "A customer principal is required for this operation"
-    end
-
-    principal.identity
-  end
 
   def invalid_customer
     failure("Reservation customer does not match the authenticated customer", :unprocessable_entity)
@@ -160,64 +109,6 @@ class Customer::ReservationService
 
   def invalid_coordinates
     failure("row_id, seat_start, and seat_end must be positive integers", :unprocessable_entity)
-  end
-
-  def principal_owns_reservation?(reservation)
-    return false unless principal
-
-    case principal.type
-    when :customer
-      reservation.customer_id == principal.identity.id
-    when :guest
-      reservation.guest_id == principal.identity.id
-    else
-      false
-    end
-  end
-
-  def filter_reservations(reservations)
-    case attributes[:status]
-    when "active"
-      reservations = reservations.where(status: %i[held confirmed])
-    when "history"
-      reservations = reservations.where(status: %i[expired cancelled])
-    when "held", "confirmed", "cancelled", "expired"
-      reservations = reservations.where(status: attributes[:status])
-    end
-
-    if attributes[:venue_id].present?
-      venue_id = Integer(attributes[:venue_id], 10)
-      reservations = reservations.joins(event: :venue).where(venues: { id: venue_id })
-    end
-
-    query = attributes[:q].to_s.strip
-    return reservations if query.blank?
-
-    pattern = "%#{ActiveRecord::Base.sanitize_sql_like(query)}%"
-    reservations.joins(event: :venue).where(
-      "CAST(reservations.id AS TEXT) ILIKE :query OR events.name ILIKE :query OR venues.name ILIKE :query",
-      query: pattern
-    )
-  rescue ArgumentError
-    reservations.none
-  end
-
-  def expire_due_holds(customer)
-    customer
-      .reservations
-      .where(status: :held)
-      .where("hold_expires_at <= ?", Time.current)
-      .find_each { |reservation| Reservations::ExpireIfDue.call(reservation:) }
-  end
-
-  def reservation_venues(customer)
-    customer
-      .reservations
-      .joins(event: :venue)
-      .distinct
-      .order("venues.name")
-      .pluck("venues.id", "venues.name")
-      .map { |id, name| { id:, name: } }
   end
 
   def selected_row_for(event, coordinates_provided)
