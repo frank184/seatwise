@@ -50,6 +50,15 @@ export default class extends Controller {
       const stored = JSON.parse(sessionStorage.getItem(this.storageKey));
       if (stored && Array.isArray(stored.selectedSeats)) {
         const flow = { step: "seats", request: null, reservation: null, ...stored };
+        if (flow.request?.status === "pending") {
+          if (flow.request.attributes) {
+            flow.request.status = "interrupted";
+          } else {
+            flow.request.status = "failed";
+            flow.request.idempotencyKey = null;
+            flow.selectedSeats = [];
+          }
+        }
         if (flow.step === "email") {
           flow.step = "seats";
           if (!["held", "confirmed"].includes(flow.reservation?.status)) {
@@ -112,6 +121,7 @@ export default class extends Controller {
     const loading = this.element.querySelector("#event-loading");
     const error = this.element.querySelector("#event-error");
     this.event = event;
+    this.resumeInterruptedHold();
     if (conflictRefreshSucceeded) {
       this.conflictRefreshPending = false;
       this.conflictRefreshRequestId = null;
@@ -622,18 +632,43 @@ export default class extends Controller {
 
     this.flow.email = email;
     this.flow.showTimeline = true;
+    const attributes = {
+      event_id: Number(this.element.dataset.eventId),
+      quantity: this.selectedSeats.size,
+      row_id: selectedRange.rowId,
+      seat_start: selectedRange.seatStart,
+      seat_end: selectedRange.seatEnd,
+      email,
+    };
     this.flow.request = {
       method: "POST",
       path: "/api/v1/reservations",
       status: "pending",
       attempts: (this.flow.request?.attempts || 0) + 1,
       idempotencyKey: this.flow.request?.idempotencyKey || crypto.randomUUID(),
+      attributes,
     };
     this.saveFlow();
     this.renderFlow();
     this.syncSeatMapState();
     this.clearHoldError();
 
+    await this.submitHoldRequest(attributes);
+  }
+
+  resumeInterruptedHold() {
+    const request = this.flow.request;
+    if (request?.status !== "interrupted" || !request.attributes) return;
+
+    request.status = "pending";
+    this.flow.showTimeline = true;
+    this.saveFlow();
+    this.syncSeatMapState();
+    this.renderFlow();
+    this.submitHoldRequest(request.attributes);
+  }
+
+  async submitHoldRequest(attributes) {
     try {
       const guestToken = await guestCapabilityToken();
       const authorization = await reservationAuthorizationHeader();
@@ -648,14 +683,7 @@ export default class extends Controller {
       const reservation = await fetchReservationJson("/api/v1/reservations", {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          event_id: Number(this.element.dataset.eventId),
-          quantity: this.selectedSeats.size,
-          row_id: selectedRange.rowId,
-          seat_start: selectedRange.seatStart,
-          seat_end: selectedRange.seatEnd,
-          email,
-        }),
+        body: JSON.stringify(attributes),
       });
       const firstSeat = Number(reservation.seat_start);
       const lastSeat = Number(reservation.seat_end);
@@ -668,7 +696,7 @@ export default class extends Controller {
           .replace(/[^a-z0-9]/gi, "")
           .slice(-6)
           .toUpperCase()}`,
-        email,
+        email: attributes.email,
         status: reservation.status,
         expiresAt: new Date(reservation.expires_at).getTime(),
         seats: Array.from({ length: lastSeat - firstSeat + 1 }, (_, index) => ({

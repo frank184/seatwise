@@ -524,6 +524,45 @@ module Portal
       JS
     end
 
+    test "recovers an interrupted hold request after reload with the same idempotency key" do
+      confirm_availability_subscription
+      assert_selector "#event-content:not([hidden])"
+      page.execute_script(<<~JS)
+        const root = document.querySelector("[data-event-show]");
+        const key = `seatwise:reservation:${root.dataset.eventId}`;
+        sessionStorage.setItem(key, JSON.stringify({
+          step: "seats",
+          selectedSeats: ["1:4"],
+          email: "alex@example.com",
+          showTimeline: true,
+          furthestStep: 1,
+          reservation: null,
+          request: {
+            method: "POST",
+            path: "/api/v1/reservations",
+            status: "pending",
+            attempts: 1,
+            idempotencyKey: "hold-recovery-key",
+            attributes: {
+              event_id: Number(root.dataset.eventId),
+              quantity: 1,
+              row_id: 1,
+              seat_start: 4,
+              seat_end: 4,
+              email: "alex@example.com",
+            },
+          },
+        }));
+      JS
+
+      page.refresh
+      assert_selector "#event-content:not([hidden])"
+      assert_selector "[data-flow-stage='payment']:not([hidden])", wait: 10
+      assert_equal "hold-recovery-key", page.evaluate_script("window.__recoveredHoldIdempotencyKey")
+      assert_equal 4, page.evaluate_script("window.__recoveredHoldPayload.seat_start")
+      assert_no_text "Selected seats are no longer available"
+    end
+
     test "keeps seat nodes stable while dragging and clicking another seat" do
       confirm_availability_subscription
       assert_selector "#event-content:not([hidden])"
@@ -1095,6 +1134,7 @@ module Portal
             eventRequests: 0,
             pending: [],
             lastSnapshot: null,
+            recoverInterruptedHold: #{name.include?("interrupted_hold_request") ? "true" : "false"},
           };
           if (harness.deferInitialFallback) {
             const nativeSetTimeout = window.setTimeout.bind(window);
@@ -1149,6 +1189,17 @@ module Portal
           };
           window.fetch = async (input, init = {}) => {
             const url = new URL(typeof input === "string" ? input : input.url, window.location.href);
+            if (
+              harness.recoverInterruptedHold &&
+              url.pathname === "/api/v1/reservations" &&
+              init.method === "POST"
+            ) {
+              window.__recoveredHoldPayload = JSON.parse(init.body);
+              window.__recoveredHoldIdempotencyKey = new Headers(init.headers).get("Idempotency-Key");
+              return new Response(JSON.stringify({ id: 987, event_id: #{@event.id}, row_id: 1,
+                seat_start: 4, seat_end: 4, status: "held", expires_at: new Date(Date.now() + 300000).toISOString() }),
+                { status: 201, headers: { "Content-Type": "application/json" } });
+            }
             if (url.pathname === "/api/v1/events/#{@event.id}" && (!init.method || init.method === "GET")) {
               harness.eventRequests += 1;
               document.documentElement.dataset.availabilityEventRequests = String(harness.eventRequests);
