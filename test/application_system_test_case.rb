@@ -29,7 +29,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     @previous_portal_origin = Rails.application.config.x.portal_origin
     Capybara.current_session.server.boot
     Rails.application.config.x.portal_origin = Capybara.current_session.server_url
-    Portal::SignInsController::RATE_LIMIT_STORE.clear
+    Portal::Customer::SignInsController::RATE_LIMIT_STORE.clear
     ActionMailer::Base.deliveries.clear
   end
 

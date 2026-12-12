@@ -3,7 +3,7 @@ require "application_system_test_case"
 module Portal
   class SignInTest < ApplicationSystemTestCase
     setup do
-      Portal::SignInsController::RATE_LIMIT_STORE.clear
+      Portal::Customer::SignInsController::RATE_LIMIT_STORE.clear
       ActionMailer::Base.deliveries.clear
     end
 

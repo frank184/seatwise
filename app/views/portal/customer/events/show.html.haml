@@ -109,7 +109,7 @@
             "data-portal--seat-map-busy-value": "true"
           }
             = data_table headers: %w[Row Seats], rows: [], size: :sm, wrapper_class: "bg-base-100", table_class: "min-w-max w-full [&_thead]:sr-only"
-            = render "portal/seats/map_templates"
+            = render "portal/customer/seats/map_templates"
           .mt-3.flex.flex-wrap.items-center.gap-2.text-sm{class: "text-base-content/75"}
             %span.size-3.rounded-t-full.border.border-success{class: "bg-success/70"}
 
@@ -122,8 +122,8 @@
             %span.ml-3.size-3.rounded-t-full.border.border-primary.bg-primary
             %span{"data-seat-legend": ""} Your selection
             %span.sr-only Each seat also has a text label with its status.
-          = render "portal/reservations/selection_summary"
-          = render "portal/reservations/checkout_flow"
+          = render "portal/customer/reservations/selection_summary"
+          = render "portal/customer/reservations/checkout_flow"
   %template#event-error-template
     = status_alert title: "Event could not load", description: "Check your connection and try again.", variant: :error, icon: "triangle-alert", action: button("Retry", variant: :error, size: :sm, data: { action: "click->portal--reservation#retry" })
   %template#event-not-found-template
@@ -133,5 +133,5 @@
       %p.text-sm{class: "text-base-content/60"}
         This event may have been removed or the link may be incorrect.
       = button "Browse events", variant: :primary, size: :sm, href: root_path
-  = render "portal/reservations/selection_templates"
+  = render "portal/customer/reservations/selection_templates"
   = render "portal/shared/confirmation_dialog", id: "reservation-release-confirmation", title: "Release your held seats?", description: "Your seats will be released and may not be available if you reserve again.", confirm_label: "Release hold and choose seats", cancel_label: "Keep my seats"

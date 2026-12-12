@@ -1,8 +1,10 @@
 module Portal
-  class StatusController < ApplicationController
-    layout "portal"
+  module Customer
+    class StatusController < ApplicationController
+      layout "portal"
 
-    def show
+      def show
+      end
     end
   end
 end

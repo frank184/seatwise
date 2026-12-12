@@ -1,8 +1,10 @@
 module Portal
-  class DesignSystemController < ApplicationController
-    layout "portal"
+  module Customer
+    class DesignSystemController < ApplicationController
+      layout "portal"
 
-    def show
+      def show
+      end
     end
   end
 end

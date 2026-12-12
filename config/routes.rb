@@ -26,7 +26,7 @@ Rails.application.routes.draw do
   # Rails process health; API health lives under the versioned API namespace.
   get "up" => "rails/health#show", :as => :rails_health_check
 
-  scope module: :portal do
+  scope module: "portal/customer" do
     root "events#index"
     resources :events, only: %i[index show]
     get "sign-in", to: "sign_ins#new", as: :sign_in
@@ -40,4 +40,6 @@ Rails.application.routes.draw do
     get "design", to: "design_system#show", as: :design_system
     get "status", to: "status#show", as: :status
   end
+
+  get "/staff", to: "portal/staff/dashboard#show", as: :staff_root
 end
