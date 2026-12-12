@@ -9,7 +9,7 @@ import {
   clearPortalAccessToken,
   readPortalAccessToken,
   reservationAuthorizationHeader,
-} from "controllers/portal/view_helpers";
+} from "controllers/portal/customer/view_helpers";
 
 const STEP_NUMBERS = { seats: 1, payment: 2, redirecting: 2, confirmed: 3, expired: 1 };
 
@@ -255,7 +255,7 @@ export default class extends Controller {
     if (!mapElement) return;
     const seatMap = this.application.getControllerForElementAndIdentifier(
       mapElement,
-      "portal--seat-map",
+      "portal--customer--seat-map",
     );
     seatMap?.updateState({
       event: this.event,
@@ -806,7 +806,9 @@ export default class extends Controller {
 
   dispatchCheckout(name, detail = {}) {
     const panel = this.element.querySelector("#checkout-panel");
-    panel?.dispatchEvent(new CustomEvent("portal--reservation:" + name, { bubbles: true, detail }));
+    panel?.dispatchEvent(
+      new CustomEvent("portal--customer--reservation:" + name, { bubbles: true, detail }),
+    );
   }
 
   resolveCheckoutSetupWaiters(value) {

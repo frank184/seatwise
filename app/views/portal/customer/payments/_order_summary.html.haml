@@ -4,7 +4,7 @@
       = lucide "clock-3", class: "size-5 shrink-0"
       %div
         %p.font-semibold Seats held
-        = button "Cancel hold", variant: :ghost, class: "mt-1 h-auto min-h-0 justify-start px-0 py-0 text-sm font-medium text-base-content/80 hover:bg-transparent hover:border-transparent hover:shadow-none hover:text-error", data: { action: "click->portal--reservation#cancelHold" }
+        = button "Cancel hold", variant: :ghost, class: "mt-1 h-auto min-h-0 justify-start px-0 py-0 text-sm font-medium text-base-content/80 hover:bg-transparent hover:border-transparent hover:shadow-none hover:text-error", data: { action: "click->portal--customer--reservation#cancelHold" }
     .text-right
       %p.text-2xl.font-black.tabular-nums{"aria-live": "off", "data-hold-countdown": ""}
         5:00

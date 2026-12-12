@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
-import { cloneTemplate } from "controllers/portal/view_helpers";
+import { cloneTemplate } from "controllers/portal/customer/view_helpers";
 
 export default class extends Controller {
   static values = {

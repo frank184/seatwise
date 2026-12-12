@@ -20,7 +20,7 @@
       %p.mt-2.text-sm{class: "text-base-content/65", data: { payment_copy: true }}
         Your seats remain held until your payment is confirmed.
     = card card_class: "border border-base-300 bg-base-100 shadow-sm", body_class: "gap-4 p-4 sm:p-6" do
-      = button "Check payment status", variant: :outline, class: "self-start", data: { action: "click->portal--checkout#checkStatus", check_payment_status: true }, hidden: true
+      = button "Check payment status", variant: :outline, class: "self-start", data: { action: "click->portal--customer--checkout#checkStatus", check_payment_status: true }, hidden: true
       %div
         %p.flex.items-center.gap-2.text-sm.font-semibold
           = lucide "armchair", class: "size-4 text-primary"

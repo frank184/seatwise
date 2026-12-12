@@ -47,8 +47,8 @@ export default class extends Controller {
 
   async checkService(status) {
     const card = status.closest(".card");
-    const message = card.querySelector('[data-portal--status-target="message"]');
-    const latency = card.querySelector('[data-portal--status-target="latency"]');
+    const message = card.querySelector('[data-portal--customer--status-target="message"]');
+    const latency = card.querySelector('[data-portal--customer--status-target="latency"]');
     const startedAt = performance.now();
     const endpoint = status.dataset.endpoint;
     const abortController = new AbortController();

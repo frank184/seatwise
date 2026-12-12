@@ -8,7 +8,9 @@
         Where should we send your tickets?
       %p.mt-2.text-sm{class: "text-base-content/65"}
         We’ll hold your seats for five minutes when you continue to payment.
-    %form.space-y-4{"data-action": "submit->portal--reservation#placeHold", "data-checkout-form": ""
+    %form.space-y-4{
+      "data-action": "submit->portal--customer--reservation#placeHold",
+      "data-checkout-form": ""
     }
       %div
         %input.input.w-full#reservation-email{
@@ -18,7 +20,7 @@
           "aria-label": "Email",
           placeholder: "name@domain.com",
           required: true,
-          "data-action": "input->portal--reservation#saveEmail"
+          "data-action": "input->portal--customer--reservation#saveEmail"
         }/
 
         %p.mt-1.5.text-sm{class: "text-base-content/65", data: { email_help: true }}

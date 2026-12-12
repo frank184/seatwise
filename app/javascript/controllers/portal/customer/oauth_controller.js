@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
-import { cloneTemplate, fetchJson, formatDate } from "controllers/portal/view_helpers";
+import { cloneTemplate, fetchJson, formatDate } from "controllers/portal/customer/view_helpers";
 
 const TRANSACTION_KEY = "seatwise.oauth.transaction";
 const TOKEN_KEY = "seatwise.oauth.token";

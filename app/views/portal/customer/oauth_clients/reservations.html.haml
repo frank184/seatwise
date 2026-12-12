@@ -2,8 +2,8 @@
 .min-h-full{class: "bg-base-200/60"}
   %main.mx-auto.max-w-7xl.space-y-8.px-4.py-5.sm:px-8.sm:py-8{
     data: {
-      controller: "portal--oauth",
-      action: "portal:oauth:load->portal--oauth#loadReservations",
+      controller: "portal--customer--oauth",
+      action: "portal:oauth:load->portal--customer--oauth#loadReservations",
       return_to: @return_to,
       client_id: @client_id,
       redirect_uri: @redirect_uri
@@ -40,13 +40,13 @@
     %section.scroll-mt-24.space-y-5{"aria-labelledby": "reservations-heading"}
       = section_heading kicker: "Your bookings", title: "Find a reservation", description: "Search by event, venue, or reservation number. Filter by booking status.", heading_id: "reservations-heading"
       - selected_status = params[:status].presence || "all"
-      = form_with url: account_reservations_path, method: :get, id: "reservation-filters", class: "space-y-3 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4", data: { action: "submit->portal--oauth#submitReservationFilters" } do |form|
+      = form_with url: account_reservations_path, method: :get, id: "reservation-filters", class: "space-y-3 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4", data: { action: "submit->portal--customer--oauth#submitReservationFilters" } do |form|
         = form.hidden_field :status, value: selected_status, id: "reservation-status-filter"
         .grid.gap-3{class: "md:grid-cols-[minmax(0,1fr)_12rem]"}
           %label.input.input-bordered.flex.w-full.min-w-0.items-center.gap-2
             = lucide "search", class: "size-4 text-base-content/45"
             = form.search_field :q, value: params[:q], class: "grow", placeholder: "Search reservations", aria: { label: "Search reservations" }, autocomplete: "off"
-          = form.select :venue_id, options_for_select([["All venues", ""]], params[:venue_id]), {}, class: "select select-bordered w-full", aria: { label: "Filter by venue" }, data: { action: "change->portal--oauth#reservationFilterChanged", reservation_venue_filter: "" }
+          = form.select :venue_id, options_for_select([["All venues", ""]], params[:venue_id]), {}, class: "select select-bordered w-full", aria: { label: "Filter by venue" }, data: { action: "change->portal--customer--oauth#reservationFilterChanged", reservation_venue_filter: "" }
         .flex.flex-col.gap-3.border-t.border-base-200.pt-3.sm:flex-row.sm:items-center.sm:justify-between
           %fieldset.min-w-0
             %legend.sr-only Filter reservations by status
@@ -60,7 +60,7 @@
                     class: (selected ? status_active_class : status_inactive_class),
                     aria: { pressed: selected },
                     data: {
-                      action: "click->portal--oauth#selectReservationStatus focus->portal--oauth#revealReservationStatusFilter",
+                      action: "click->portal--customer--oauth#selectReservationStatus focus->portal--customer--oauth#revealReservationStatusFilter",
                       reservation_status_filter: value,
                       reservation_status_active_class: status_active_class,
                       reservation_status_inactive_class: status_inactive_class
@@ -77,8 +77,8 @@
         hidden: ""
       }
         .join
-          = button "Previous", size: :sm, class: "join-item", data: { action: "click->portal--oauth#previousReservationPage", page_previous: true }
-          = button "Next", size: :sm, class: "join-item", data: { action: "click->portal--oauth#nextReservationPage", page_next: true }
+          = button "Previous", size: :sm, class: "join-item", data: { action: "click->portal--customer--oauth#previousReservationPage", page_previous: true }
+          = button "Next", size: :sm, class: "join-item", data: { action: "click->portal--customer--oauth#nextReservationPage", page_next: true }
 
     %template#reservation-card-template
       = card element: :article, body: false, card_class: "overflow-hidden border border-base-300 bg-base-100 transition-shadow hover:shadow-lg" do
@@ -152,11 +152,11 @@
         = link_to "Browse events", root_path, class: "btn btn-primary btn-sm mt-2"
 
     %template#reservation-error-template
-      = status_alert title: "Reservations could not load", description: "Check your connection and try again.", variant: :error, icon: "triangle-alert", action: button("Retry", variant: :error, size: :sm, data: { action: "click->portal--oauth#retryReservations" })
+      = status_alert title: "Reservations could not load", description: "Check your connection and try again.", variant: :error, icon: "triangle-alert", action: button("Retry", variant: :error, size: :sm, data: { action: "click->portal--customer--oauth#retryReservations" })
 
     %template#reservation-page-number-template
       %button.btn.btn-sm.join-item{
         type: "button",
-        data: { action: "click->portal--oauth#goToReservationPage", page_number: true },
+        data: { action: "click->portal--customer--oauth#goToReservationPage", page_number: true },
         aria: { label: "Page" }
       }

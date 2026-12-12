@@ -1,5 +1,5 @@
 - content_for :title, "System status · Seatwise"
-.min-h-full{class: "bg-base-200/60", "data-controller": "portal--status"}
+.min-h-full{class: "bg-base-200/60", "data-controller": "portal--customer--status"}
   %main.mx-auto.max-w-6xl.space-y-8.px-4.py-6.sm:px-8.sm:py-10
     %section.relative.isolate.overflow-hidden.rounded-box.bg-neutral.text-neutral-content.shadow-xl
       .absolute.-right-20.-top-28.-z-10.size-96.rounded-full.blur-3xl{
@@ -23,20 +23,20 @@
           .flex.items-center.gap-3
             %span.status.status-lg.status-neutral{
               "aria-label": "Status is being checked",
-              "data-portal--status-target": "summaryState",
+              "data-portal--customer--status-target": "summaryState",
               role: "img"
             }
 
             %h1.text-3xl.font-black.tracking-tight.sm:text-5xl{
-              "data-portal--status-target": "summaryTitle"
+              "data-portal--customer--status-target": "summaryTitle"
             }
               Checking systems…
           %p.mt-4.max-w-xl.text-sm.leading-6.sm:text-base{
             class: "text-neutral-content/70",
-            "data-portal--status-target": "summaryDescription"
+            "data-portal--customer--status-target": "summaryDescription"
           }
             We’re checking the live health endpoints now.
-        = button "Refresh checks", variant: :primary, data: { action: "click->portal--status#refresh", portal__status_target: "refreshButton" } do
+        = button "Refresh checks", variant: :primary, data: { action: "click->portal--customer--status#refresh", portal__customer__status_target: "refreshButton" } do
           = lucide "refresh-cw", class: "size-4"
     %section.space-y-5{"aria-labelledby": "services-heading"}
       .flex.flex-col.gap-2.sm:flex-row.sm:items-end.sm:justify-between
@@ -45,7 +45,7 @@
           %h2.mt-1.text-2xl.font-bold.tracking-tight.sm:text-3xl#services-heading Core services
         %p.text-sm{class: "text-base-content/60"}
           Last checked
-          %time{"data-portal--status-target": "checkedAt"} during initial check
+          %time{"data-portal--customer--status-target": "checkedAt"} during initial check
       .grid.gap-4.md:grid-cols-2
         = card element: :article, card_class: "border border-base-300 bg-base-100 shadow-sm", body_class: "gap-5 p-5 sm:p-6" do
           .flex.items-start.justify-between.gap-4
@@ -61,16 +61,19 @@
             %span.status.status-md.status-neutral{
               "aria-label": "Checking API",
               "data-endpoint": "/api/v1/up",
-              "data-portal--status-target": "status",
+              "data-portal--customer--status-target": "status",
               role: "img"
             }
 
           .flex.items-end.justify-between.gap-4.border-t.border-base-200.pt-4
-            %p.text-sm{class: "text-base-content/60", "data-portal--status-target": "message"}
+            %p.text-sm{
+              class: "text-base-content/60",
+              "data-portal--customer--status-target": "message"
+            }
               Waiting for the health check…
             %span.shrink-0.font-mono.text-xs{
               class: "text-base-content/45",
-              "data-portal--status-target": "latency"
+              "data-portal--customer--status-target": "latency"
             }
               —
         = card element: :article, card_class: "border border-base-300 bg-base-100 shadow-sm", body_class: "gap-5 p-5 sm:p-6" do
@@ -87,16 +90,19 @@
             %span.status.status-md.status-neutral{
               "aria-label": "Checking Rails process",
               "data-endpoint": "/up",
-              "data-portal--status-target": "status",
+              "data-portal--customer--status-target": "status",
               role: "img"
             }
 
           .flex.items-end.justify-between.gap-4.border-t.border-base-200.pt-4
-            %p.text-sm{class: "text-base-content/60", "data-portal--status-target": "message"}
+            %p.text-sm{
+              class: "text-base-content/60",
+              "data-portal--customer--status-target": "message"
+            }
               Waiting for the health check…
             %span.shrink-0.font-mono.text-xs{
               class: "text-base-content/45",
-              "data-portal--status-target": "latency"
+              "data-portal--customer--status-target": "latency"
             }
               —
     .flex.flex-col.gap-3.rounded-box.border.border-base-300.px-5.py-4.text-sm.sm:flex-row.sm:items-center.sm:justify-between{

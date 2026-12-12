@@ -4,7 +4,7 @@ import {
   fetchJson,
   formatDate,
   formatRelativeTime,
-} from "controllers/portal/view_helpers";
+} from "controllers/portal/customer/view_helpers";
 
 export default class extends Controller {
   connect() {
@@ -89,7 +89,7 @@ export default class extends Controller {
   renderEvent(event) {
     const card = cloneTemplate(this.element, "#event-card-template");
     card.dataset.eventId = event.id;
-    card.dataset.controller = "portal--availability";
+    card.dataset.controller = "portal--customer--availability";
     // The collection response already contains the availability used to render this card.
     card.dataset.availabilityInitialized = "true";
     if (event.past) card.classList.add("opacity-75", "grayscale");

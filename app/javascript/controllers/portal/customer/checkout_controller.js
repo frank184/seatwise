@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
-import { fetchJson, fetchReservationJson } from "controllers/portal/view_helpers";
+import { fetchJson, fetchReservationJson } from "controllers/portal/customer/view_helpers";
 
 export default class extends Controller {
   connect() {

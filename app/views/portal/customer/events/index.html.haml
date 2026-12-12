@@ -1,8 +1,8 @@
 - content_for :title, "Discover events · Seatwise"
 .min-h-full{
   class: "bg-base-200/60",
-  "data-controller": "portal--events",
-  "data-action": "portal--availability:updated->portal--events#availabilityUpdated",
+  "data-controller": "portal--customer--events",
+  "data-action": "portal--customer--availability:updated->portal--customer--events#availabilityUpdated",
   "data-events-index": ""
 }
   %main.mx-auto.max-w-7xl.space-y-9.px-4.py-5.sm:px-8.sm:py-8
@@ -39,7 +39,7 @@
       - selected_sort = params[:sort].presence || "soonest"
       - sort_by_name = ["name", "name_desc"].include?(selected_sort)
       - sort_descending = ["latest", "name_desc"].include?(selected_sort)
-      = form_with url: root_path, method: :get, id: "event-filters", class: "space-y-3 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4", data: { action: "submit->portal--events#submitFilters" } do |form|
+      = form_with url: root_path, method: :get, id: "event-filters", class: "space-y-3 rounded-box border border-base-300 bg-base-100 p-3 sm:p-4", data: { action: "submit->portal--customer--events#submitFilters" } do |form|
         = form.hidden_field :when, value: selected_when, id: "event-date-filter"
         = form.hidden_field :sort, value: selected_sort, id: "event-sort-filter"
         .grid.gap-3{class: "md:grid-cols-[minmax(0,1fr)_12rem]"}
@@ -47,7 +47,7 @@
             = lucide "search", class: "size-4 text-base-content/45"
             = form.search_field "q[name_or_venue_name_cont]", value: search_term, class: "grow", placeholder: "Search events or venues", aria: { label: "Search events or venues" }
           = form.label :q_venue_id_eq, "Venue", class: "sr-only"
-          = form.select "q[venue_id_eq]", options_for_select([["All venues", ""]] + @venues.map { |venue| [venue.name, venue.id] }, selected_venue), {}, class: "select select-bordered w-full", aria: { label: "Filter by venue" }, data: { action: "change->portal--events#filtersChanged" }
+          = form.select "q[venue_id_eq]", options_for_select([["All venues", ""]] + @venues.map { |venue| [venue.name, venue.id] }, selected_venue), {}, class: "select select-bordered w-full", aria: { label: "Filter by venue" }, data: { action: "change->portal--customer--events#filtersChanged" }
         .flex.flex-col.gap-3.border-t.border-base-200.pt-3.sm:flex-row.sm:items-center.sm:justify-between
           %fieldset
             %legend.sr-only When to browse
@@ -57,7 +57,7 @@
                   type: "button",
                   class: ("btn-primary" if selected_when == value),
                   aria: { pressed: selected_when == value },
-                  data: { action: "click->portal--events#selectWhen", when: value }
+                  data: { action: "click->portal--customer--events#selectWhen", when: value }
                 }
                   = label
           .flex.items-center.gap-2.sm:ml-auto
@@ -83,7 +83,7 @@
       "Date: soonest first"
     end
   ),
-                data: { action: "click->portal--events#selectSort", sort_key: "date" }
+                data: { action: "click->portal--customer--events#selectSort", sort_key: "date" }
               }
                 Date
                 %span.grid.size-4.shrink-0.place-items-center{
@@ -109,7 +109,7 @@
     )
                 },
                 title: (sort_by_name && sort_descending ? "Name: Z to A" : "Name: A to Z"),
-                data: { action: "click->portal--events#selectSort", sort_key: "name" }
+                data: { action: "click->portal--customer--events#selectSort", sort_key: "name" }
               }
                 Name
                 %span.grid.size-4.shrink-0.place-items-center{
@@ -142,8 +142,8 @@
         hidden: ""
       }
         .join
-          = button "Previous", size: :sm, class: "join-item", data: { action: "click->portal--events#previousPage", page_previous: true }
-          = button "Next", size: :sm, class: "join-item", data: { action: "click->portal--events#nextPage", page_next: true }
+          = button "Previous", size: :sm, class: "join-item", data: { action: "click->portal--customer--events#previousPage", page_previous: true }
+          = button "Next", size: :sm, class: "join-item", data: { action: "click->portal--customer--events#nextPage", page_next: true }
   %template#event-card-template
     = card element: :article, body: false, card_class: "overflow-hidden border border-base-300 bg-base-100 transition-shadow hover:shadow-xl" do
       %a.group.block.text-base-content.no-underline{"data-event-link": "", href: "#"}
@@ -200,10 +200,10 @@
       %p.text-sm{class: "text-base-content/60"}
         Try another search or switch the date filter.
   %template#event-error-template
-    = status_alert title: "Events could not load", description: "Check your connection and try again.", variant: :error, icon: "triangle-alert", action: button("Retry", variant: :error, size: :sm, data: { action: "click->portal--events#retry" })
+    = status_alert title: "Events could not load", description: "Check your connection and try again.", variant: :error, icon: "triangle-alert", action: button("Retry", variant: :error, size: :sm, data: { action: "click->portal--customer--events#retry" })
   %template#event-page-number-template
     %button.btn.btn-sm.join-item{
       type: "button",
-      data: { action: "click->portal--events#goToPage", page_number: true },
+      data: { action: "click->portal--customer--events#goToPage", page_number: true },
       aria: { label: "Page" }
     }

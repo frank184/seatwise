@@ -65,4 +65,4 @@
             Payment processed by
             = image_tag "/stripe.png", alt: "Stripe", class: "ml-1 inline-block h-[18px] w-auto align-middle"
           %span.badge.badge-success.badge-soft Payment complete
-    = button "Start another reservation", variant: :primary, data: { action: "click->portal--reservation#startAgain" }
+    = button "Start another reservation", variant: :primary, data: { action: "click->portal--customer--reservation#startAgain" }

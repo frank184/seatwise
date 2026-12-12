@@ -14,7 +14,7 @@
     class: "relative isolate size-6 cursor-pointer touch-none select-none rounded-t-full border-0 bg-transparent p-0 before:absolute before:inset-[1.2px] before:-z-10 before:rounded-t-full before:border before:border-success before:bg-success/70 hover:before:border-primary hover:before:bg-primary/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
     data: {
       seat_state: "open",
-      action: "pointerdown->portal--seat-map#startDrag pointerenter->portal--seat-map#dragAcrossSeat click->portal--seat-map#toggleSeat"
+      action: "pointerdown->portal--customer--seat-map#startDrag pointerenter->portal--customer--seat-map#dragAcrossSeat click->portal--customer--seat-map#toggleSeat"
     }
   }
 
@@ -24,7 +24,7 @@
     class: "relative isolate flex size-6 cursor-pointer touch-none select-none items-center justify-center rounded-t-full border-0 bg-transparent p-0 text-[0.625rem] font-semibold tabular-nums text-primary-content before:absolute before:inset-[1.2px] before:-z-10 before:rounded-t-full before:border-2 before:border-primary before:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
     data: {
       seat_state: "selected",
-      action: "pointerdown->portal--seat-map#startDrag pointerenter->portal--seat-map#dragAcrossSeat click->portal--seat-map#toggleSeat"
+      action: "pointerdown->portal--customer--seat-map#startDrag pointerenter->portal--customer--seat-map#dragAcrossSeat click->portal--customer--seat-map#toggleSeat"
     }
   }
 
@@ -34,7 +34,7 @@
     class: "relative isolate size-6 cursor-not-allowed rounded-t-full border-0 bg-transparent p-0 before:absolute before:inset-[1.2px] before:-z-10 before:rounded-t-full before:border before:border-dashed before:border-base-content/40 before:bg-base-300",
     data: {
       seat_state: "unavailable",
-      action: "pointerdown->portal--seat-map#startDrag pointerenter->portal--seat-map#dragAcrossSeat click->portal--seat-map#toggleSeat"
+      action: "pointerdown->portal--customer--seat-map#startDrag pointerenter->portal--customer--seat-map#dragAcrossSeat click->portal--customer--seat-map#toggleSeat"
     }
   }
 
@@ -44,6 +44,6 @@
     class: "relative isolate flex size-6 cursor-default items-center justify-center rounded-t-full border-0 bg-transparent p-0 text-[0.625rem] font-semibold tabular-nums text-primary-content before:absolute before:inset-[1.2px] before:-z-10 before:rounded-t-full before:border-2 before:border-primary before:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
     data: {
       seat_state: "yours",
-      action: "pointerdown->portal--seat-map#startDrag pointerenter->portal--seat-map#dragAcrossSeat click->portal--seat-map#toggleSeat"
+      action: "pointerdown->portal--customer--seat-map#startDrag pointerenter->portal--customer--seat-map#dragAcrossSeat click->portal--customer--seat-map#toggleSeat"
     }
   }

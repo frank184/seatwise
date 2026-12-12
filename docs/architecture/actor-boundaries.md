@@ -14,6 +14,8 @@ The resolver is deliberately a pure value resolver: it receives identity objects
 
 Existing customer Portal routes retain their public paths and route helpers while resolving to `Portal::Customer` controllers and `portal/customer/*` views. The shared Portal layout and actor-neutral design-system helpers remain outside the actor namespaces.
 
+The design-system gallery and OAuth authorization start/callback are Portal-wide infrastructure and live outside the customer namespace; customer account reservation rendering remains customer-specific. Stimulus controllers follow the same ownership boundary: reusable theme/alert controllers are under `portal/shared`, while customer workflows are under `portal/customer` and use actor-qualified Stimulus identifiers.
+
 `GET /staff` is a clean, public staff Portal shell only. It does not authenticate a staffer, establish an account, imply authorization, or provide ticket verification. Staff onboarding and identity provisioning (including any future Entra ID tenant integration), staff permissions, and admission policy require separate design before implementation. Seatwise-admin workflows are also deferred until a concrete requirement exists.
 
 ## API boundary constraints

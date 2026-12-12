@@ -3,8 +3,8 @@
   role: "region",
   "aria-label": "Reservation",
   data: {
-    controller: "portal--checkout",
-    action: "portal--reservation:checkout-setup->portal--checkout#setup portal--reservation:checkout-stage->portal--checkout#stageChanged portal--reservation:checkout-reset->portal--checkout#reset portal--reservation:checkout-return->portal--checkout#restore portal--reservation:checkout-poll->portal--checkout#poll"
+    controller: "portal--customer--checkout",
+    action: "portal--customer--reservation:checkout-setup->portal--customer--checkout#setup portal--customer--reservation:checkout-stage->portal--customer--checkout#stageChanged portal--customer--reservation:checkout-reset->portal--customer--checkout#reset portal--customer--reservation:checkout-return->portal--customer--checkout#restore portal--customer--reservation:checkout-poll->portal--customer--checkout#poll"
   }
 }
   = card card_class: "border border-base-300 bg-base-100", body_class: "gap-6" do
@@ -12,13 +12,17 @@
       %li.step.step-primary{"data-booking-step": "1", "data-content": "1"}
         %button.cursor-pointer.border-0.bg-transparent.px-1.py-0.font-sans.text-xs.text-inherit.hover:underline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary.sm:text-sm.disabled:cursor-not-allowed.disabled:opacity-60{
           type: "button",
-          data: { action: "click->portal--reservation#navigateToStep", flow_step: "seats" }
+          data: { action: "click->portal--customer--reservation#navigateToStep", flow_step: "seats"
+          }
         }
           Choose seats
       %li.step{"data-booking-step": "2", "data-content": "2"}
         %button.cursor-pointer.border-0.bg-transparent.px-1.py-0.font-sans.text-xs.text-inherit.hover:underline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary.sm:text-sm.disabled:cursor-not-allowed.disabled:opacity-60{
           type: "button",
-          data: { action: "click->portal--reservation#navigateToStep", flow_step: "payment" }
+          data: {
+            action: "click->portal--customer--reservation#navigateToStep",
+            flow_step: "payment"
+          }
         }
           Payment
       %li.step{"data-booking-step": "3", "data-content": "3"} Confirmation
@@ -41,4 +45,4 @@
         "data-stage-heading": ""
       }
         Your hold is no longer active
-      = button "Choose seats again", variant: :primary, data: { action: "click->portal--reservation#startAgain" }
+      = button "Choose seats again", variant: :primary, data: { action: "click->portal--customer--reservation#startAgain" }

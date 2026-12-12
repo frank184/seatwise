@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus";
 import consumer from "channels/consumer";
-import { fetchJson } from "controllers/portal/view_helpers";
+import { fetchJson } from "controllers/portal/customer/view_helpers";
 
 const INITIAL_SUBSCRIPTION_TIMEOUT_MS = 2_000;
 
