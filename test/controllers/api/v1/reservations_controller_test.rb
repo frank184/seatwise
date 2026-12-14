@@ -51,6 +51,46 @@ module Api
         assert_equal Guest.last, Reservation.find(body.fetch("id")).guest
       end
 
+      test "dispatches guest reservation creation with the resolved guest and filtered attributes" do
+        reservation = reservations(:one)
+        result =
+          Reservations::Customer::Create::Result.new(
+            reservation:,
+            status: :created,
+            error: nil,
+            error_status: nil
+          )
+        dispatched = nil
+        dispatch =
+          lambda do |operation:, principal:, attributes:|
+            dispatched = { operation:, principal:, attributes: }
+            result
+          end
+
+        with_dispatch_stub(dispatch) do
+          post api_v1_reservations_path,
+               params: {
+                 event_id: @event.id,
+                 quantity: 2,
+                 email: "guest@example.com",
+                 ignored: "not forwarded"
+               },
+               headers: {
+                 "Idempotency-Key" => "dispatch-guest-create"
+               },
+               as: :json
+        end
+
+        assert_response :created
+        assert_equal :create, dispatched.fetch(:operation)
+        assert_equal :guest, dispatched.fetch(:principal).type
+        assert_equal @guest, dispatched.fetch(:principal).identity
+        assert_equal @event.id, dispatched.fetch(:attributes).fetch(:event_id)
+        assert_equal "guest@example.com", dispatched.fetch(:attributes).fetch(:email)
+        assert_equal "dispatch-guest-create", dispatched.fetch(:attributes).fetch(:idempotency_key)
+        assert_nil dispatched.fetch(:attributes)[:ignored]
+      end
+
       test "rejects a hold without a guest credential" do
         post api_v1_reservations_path,
              params: {
@@ -383,6 +423,27 @@ module Api
         assert_equal "unprocessable_entity", response.parsed_body.dig("error", "code")
       end
 
+      test "rejects malformed selected-seat coordinates instead of allocating another range" do
+        post api_v1_reservations_path,
+             params: {
+               event_id: @event.id,
+               quantity: 1,
+               email: "buyer@example.com",
+               row_id: [],
+               seat_start: 4,
+               seat_end: 4
+             },
+             headers: {
+               "Idempotency-Key" => "reservation-malformed-coordinates-1"
+             },
+             as: :json
+
+        assert_response :unprocessable_entity
+        assert_equal "row_id, seat_start, and seat_end must be positive integers",
+                     response.parsed_body.dig("error", "message")
+        assert_empty @event.reservations
+      end
+
       test "rejects selected seats beyond the requested row" do
         post api_v1_reservations_path,
              params: {
@@ -473,6 +534,14 @@ module Api
       end
 
       private
+
+      def with_dispatch_stub(replacement)
+        original = Reservations::Dispatch.method(:call)
+        Reservations::Dispatch.define_singleton_method(:call, &replacement)
+        yield
+      ensure
+        Reservations::Dispatch.define_singleton_method(:call, original)
+      end
 
       def post(path, **args)
         args[:headers] = { "Authorization" => "Guest #{@guest_token}" }.merge(args[:headers] || {})

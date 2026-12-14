@@ -16,12 +16,6 @@ module Portal
       @oauth_error = params[:error].present?
     end
 
-    def reservations
-      @client_id = portal_oauth_client.uid
-      @redirect_uri = portal_callback_uri
-      @return_to = account_reservations_path
-    end
-
     private
 
     def portal_oauth_client

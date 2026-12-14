@@ -6,7 +6,7 @@ module Portal
       visit root_path
 
       relative_times = page.evaluate_async_script(<<~JS)
-        import("controllers/portal/view_helpers").then(({ formatRelativeTime }) => {
+        import("controllers/portal/customer/view_helpers").then(({ formatRelativeTime }) => {
           const now = Date.now();
           arguments[0]({
             future: formatRelativeTime(new Date(now + 2 * 60 * 60 * 1000).toISOString()),

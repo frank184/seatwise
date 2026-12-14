@@ -109,6 +109,8 @@ Production requires SMTP credentials under encrypted Rails credentials at `smtp`
 ## Current limitations and future work
 
 - Customers are the only OAuth resource-owner type. There are no staff accounts, organizations, staff membership/roles, admin identity, or Entra ID integration.
+- The API now has an internal principal-resolution seam and reservation-create dispatcher, but these are not staff authentication or authorization: the current caller supplies only existing Customer/Guest identities, the staff reservation PORO raises as unimplemented, and admin reservation operations are unsupported. See [Actor and Portal boundaries](architecture/actor-boundaries.md).
+- `GET /staff` is only an unauthenticated staff Portal shell. It does not create a staff identity or grant access to staff functionality.
 - There are no refresh tokens, OIDC login, JWT access tokens, OAuth application self-registration, or general account recovery/email-change flow.
 - Guest records are temporary actors that can own multiple reservations; the random guest token is a bearer capability, not a Customer identity. Its 30-day expiry disables credential use, but expired database rows remain until an operator runs the cleanup task; recurring cleanup is not configured. Guest-session bootstrap is currently callable without OAuth client authentication and protected by an IP rate limit; registered-client attribution and authorization are future work.
 - The Portal keeps the access token in tab `sessionStorage`; a same-origin script compromise can read it until it expires or is revoked.

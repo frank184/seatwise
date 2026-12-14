@@ -1,0 +1,16 @@
+!!!
+%html{lang: "en", "data-theme": "light"}
+  %head
+    %meta{charset: "utf-8"}/
+    %meta{name: "viewport", content: "width=device-width,initial-scale=1"}/
+    %title= content_for(:title) || "Staff · Seatwise"
+    = csrf_meta_tags
+    = csp_meta_tag
+    = stylesheet_link_tag :app, "data-turbo-track": "reload"
+    = stylesheet_link_tag "tailwind", "data-turbo-track": "reload"
+    = javascript_importmap_tags
+  %body.min-h-screen.bg-base-200.text-base-content
+    %header.navbar.border-b.border-base-300.bg-base-100.px-4
+      .navbar-start
+        = link_to "Seatwise Staff", staff_root_path, class: "text-lg font-semibold"
+    = yield

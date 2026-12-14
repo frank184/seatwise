@@ -38,7 +38,7 @@ module Portal
 
       helper_result = page.evaluate_async_script(<<~JS)
         const done = arguments[0];
-        import("controllers/portal/view_helpers").then(({ fetchJson }) =>
+        import("controllers/portal/customer/view_helpers").then(({ fetchJson }) =>
           fetchJson("/api/v1/reservations", { headers: { "X-Portal-Test": "kept" } })
             .then((response) => done({ ids: response.data.map((reservation) => reservation.id), meta: response.meta }))
             .catch((error) => done({ error: error.message }))

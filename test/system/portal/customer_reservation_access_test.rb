@@ -21,7 +21,7 @@ module Portal
 
       reservation = reservations(:two)
       reservation.update!(status: :held, hold_expires_at: 5.minutes.from_now)
-      Portal::SignInsController::RATE_LIMIT_STORE.clear
+      Portal::Customer::SignInsController::RATE_LIMIT_STORE.clear
       reservation.customer.update!(
         email: "customer-access-#{SecureRandom.hex(8)}@example.test",
         sign_in_code_digest: nil,
