@@ -15,7 +15,7 @@ gem "ransack", "~> 6.1"
 # Build the UI stylesheet with Rails' Tailwind CSS integration.
 gem "tailwindcss-rails"
 # Use postgresql as the database for Active Record
-gem "pg", "~> 1.1"
+gem "pg", "~> 1.7"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
